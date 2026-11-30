@@ -75,6 +75,13 @@ the file name; an image has a null `doc_id` and no text to read
    - With `"open"` the mission is only registered, so steps 5 and 7 come before any research.
      Then give the user the `dashboard_url` of `ch_create_mission`: they start the mission
      on that page.
+   - Always pass `pipeline_mode`. Without it the mode depends on the project:
+     a `ch_create_mission` call that leaves `pipeline_mode` out defaults to `"plan"` when a
+     project is set, passed or from the session, and to `"open"` only with no project.
+   - A mission created with files passes them in `attachments` of that same
+     `ch_create_mission` call, or is created with `pipeline_mode="open"`, gets its files
+     (step 3) and is then started by the user; any other order starts the research without
+     the files.
    - After a failed registration (re-attached with step 3) or a failed start, report the
      `mission_id`: the user starts that mission from its dashboard page. Never create a
      second mission to get a run.

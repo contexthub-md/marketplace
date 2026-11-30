@@ -186,7 +186,8 @@ Indexing runs in the background; check it with `ch_get_index_status(job_id)`.
 
 ```
 /contexthub:mission                                       # list / create / update missions
-ch_create_mission(title="...", project_id="<uuid>", priority="high")   # create
+ch_create_mission(title="...", project_id="<uuid>", priority="high",
+                  pipeline_mode="open")                   # register only, no research run
 /contexthub:context                                       # attach files the agents must read
 ch_connect_session(project_id="<uuid>", mission_id="<uuid>")           # link an existing mission to your session
 /contexthub:mission-dev <mission-id>                      # start dev: checkout mission branch + index it

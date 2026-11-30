@@ -194,9 +194,13 @@ Use this when the mission is large, fuzzy, or under-specified -- when you want A
 Still do steps 1--4 first: connect, research, and review the codebase enough to write a strong, well-grounded description. The quality of what AgentCore generates is bounded by the description you give it -- invest here rather than in task specs.
 
 1. **Create the mission and start the pipeline in ONE call.** `ch_create_mission(title, description, project_id, workspace, priority, goals=[...], pipeline_mode="plan")`.
-   - `pipeline_mode="plan"` runs the AgentCore mission pipeline (MISSION.md, research, docs) and stops at `review` for a human to approve -- the default choice, you see the research before a plan is generated.
+   - `pipeline_mode="plan"` runs the AgentCore mission pipeline (MISSION.md, research, docs) and stops at `review` for a human to approve -- the usual choice, you see the research before a plan is generated.
    - `pipeline_mode="process"` continues straight into weaver-plan generation with no approve step. Use when you do not want a human gate mid-flight.
-   - `pipeline_mode="open"` (the default) only registers the mission -- no AgentCore call, no analysis. Do not use it here.
+   - `pipeline_mode="open"` only registers the mission -- no AgentCore call, no analysis. Do not
+     use it here.
+   - Always pass `pipeline_mode`. Without it the mode depends on the project:
+     a `ch_create_mission` call that leaves `pipeline_mode` out defaults to `"plan"` when a
+     project is set, passed or from the session, and to `"open"` only with no project.
    - `project_id` is REQUIRED for `plan`/`process`; the tool rejects up front rather than stranding the mission at intake.
    - Source files the research must use (md, json, text, images, PDFs) go in `attachments` on this
      same call, following `/contexthub:context`, Attach files to a mission. They are the only

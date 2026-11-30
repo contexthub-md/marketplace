@@ -29,13 +29,18 @@ Call `ch_get_mission` with the mission ID for full details including:
 Two shapes. Every mission starts with `ch_create_mission`; a plan exists only after AgentCore
 generated it, and you shape it afterwards with `ch_edit_mission_plan`.
 
-**1. Register only (no plan, no analysis).** `ch_create_mission` with:
+**1. Register only (no plan, no analysis).**
+`ch_create_mission(title, description, project_id, priority, pipeline_mode="open")`:
 - `title`: What needs to be done
 - `description`: Details and acceptance criteria
 - `project_id`: Which project this belongs to
 - `priority`: low, medium, high, critical
+- `pipeline_mode="open"`: registers a mission shell and calls no AgentCore
 
-`pipeline_mode` defaults to `"open"` -- this registers a mission shell and calls no AgentCore.
+Always pass `pipeline_mode`. Without it the mission is not register-only:
+a `ch_create_mission` call that leaves `pipeline_mode` out defaults to `"plan"` when a project
+is set, passed or from the session, and to `"open"` only with no project. The research run
+then starts inside the create call, before any file you meant to attach afterwards.
 
 **2. No plan, let AgentCore analyse it.** Same call plus `pipeline_mode="plan"` (research + docs, stops
 at `review` for a human) or `pipeline_mode="process"` (continues into weaver-plan generation with no

@@ -160,13 +160,18 @@ silently ignoring the guard.
 
 ## `ch_create_mission(pipeline_mode=...)`
 
-- `open` (default) -- register only, no AgentCore call.
+- `open` -- register only, no AgentCore call.
 - `plan` -- registers, then runs the AgentCore mission pipeline (MISSION.md, research, docs) and
   stops at `review` for a human.
 - `process` -- the same, continuing into weaver-plan generation with no manual approve step.
 
 `project_id` is **required** for `plan` and `process`; the tool rejects up front rather than leaving a
 mission stuck at intake.
+
+Always pass `pipeline_mode`. Without it the mode depends on the project:
+a `ch_create_mission` call that leaves `pipeline_mode` out defaults to `"plan"` when a project
+is set, passed or from the session, and to `"open"` only with no project. Register-only is
+`pipeline_mode="open"`, passed explicitly.
 
 The brief AgentCore researches is `"# {title}\n\n{description}"` -- nothing else. Invest in
 `description`: it decides how close the generated plan is to the one you want. `requested_outputs`
