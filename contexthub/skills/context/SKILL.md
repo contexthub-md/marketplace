@@ -32,7 +32,8 @@ the file name; an image has a null `doc_id` and no text to read
 
 1. **Small text file (md, json, text; at or under 64 KB decoded), new mission.** Base64-encode
    it and pass it inline:
-   `ch_create_mission(..., attachments=[{"filename", "mime_type", "content_base64"}])`.
+   `ch_create_mission(..., pipeline_mode=<mode>, attachments=[{"filename", "mime_type",
+   "content_base64"}])`.
 2. **Larger file (up to 10 MB), or any image or PDF, new mission.** Call
    `ch_presign_attachment(filename, mime_type, size_bytes, project_id=<project>)`. With no
    mission yet the upload is project scope, so `project_id` is required. Run the returned
@@ -47,15 +48,17 @@ the file name; an image has a null `doc_id` and no text to read
    The agents are handed the mission's files when a run is dispatched, so a file attached
    while the mission is running is handed to them only on the next dispatch.
 4. **One finalize per upload.** An `upload_id` goes into `attachments` of one create or update
-   call OR into `ch_attach_file`, never two of them, and only once.
+   call OR into `ch_attach_file`, never two of them. The one exception is a `retryable: true`
+   failure, which the failure rule in step 5 sends again.
 5. **Check the response before anything else.** The fields to read:
    - `ch_create_mission` and `ch_update_mission` return `attachment_results`, one
-     `{attachment_id, doc_id, filename, status, version_id, error}` per file. Every entry
-     must show `status: "registered"`. Keep each `doc_id`: step 7 reads the file by it.
+     `{attachment_id, doc_id, filename, status, version_id, error, error_code, retryable,
+     unreadable}` per file. Every entry must show `status: "registered"`. Keep each `doc_id`:
+     step 7 reads the file by it.
    - `error: "ATTACHMENT_REGISTRATION_FAILED"` at the top of the response: the mission exists
      (its `mission_id` is in the response) and nothing was started. The `message` names the
-     first failed file and each failed entry carries its own `error`. STOP, report the file
-     and the error to the user, then re-attach it to that same mission (step 3). Do not create
+     first failed file and each failed entry carries its own `error`. Handle each failed entry
+     as the failure rule below says, re-attaching to that same mission (step 3). Do not create
      a second mission.
    - `error: "PIPELINE_START_FAILED"` with `dispatch_error_code: "attachments_unavailable"`:
      the files are registered but Brain could not check that they are readable, so it started
@@ -63,7 +66,16 @@ the file name; an image has a null `doc_id` and no text to read
      files again and do not create a second mission.
    - `ch_attach_file` returns `registered: true` and the `doc_id`. An `error` in that
      response (for example `error: "UNREADABLE_ATTACHMENT"`, a text or PDF file with no
-     readable text) means the file is not attached: STOP and report it with its `message`.
+     readable text) means the file is not attached; handle it as the failure rule below says.
+- Failure rule, for `ch_attach_file` and for every failed `attachment_results` entry: a failure
+     with `retryable: true` (storage or the reader did not answer) is sent again, the same file, at
+     most twice, by the route it failed on: `ch_attach_file` again for a `ch_attach_file` failure;
+     `attachments` of `ch_update_mission` with the returned `mission_id` for a failed
+     `attachment_results` entry, never `ch_attach_file`, which does not link that upload to the
+     mission; any other `error` is a verdict on the file: stop and report it by file name and
+     `error_code`, and never create a second mission. A non-null `unreadable` on a registered file
+     is the reason the reader tools cannot open it; sending it again does not change that, so
+     report the file by name with that reason.
    A mission that runs without its attachments researches the wrong thing, so never go on
    past a failed entry.
 6. **Know how the mission starts.** `pipeline_mode="plan"` or `"process"` starts the mission
@@ -92,9 +104,9 @@ the file name; an image has a null `doc_id` and no text to read
    - The read returns the document: the file name as `title`, plus its `sections` (`level`
      goes from `"l0"` outline to `"l3"` full text). A file is confirmed when the read of its
      own `doc_id` returns its name.
-   - On `error: "NOT_FOUND"` read once more. If it stays, tell the user by file name that the
-     file is registered but not confirmed readable, and never state that the research has
-     read it.
+   - On `error: "NOT_FOUND"`, or a non-null `unreadable`, do not read again: tell the user by
+     file name that the file is registered but not confirmed readable, with the reason, and
+     never state that the research has read it.
    - Never confirm by search: the search covers the whole project, so it can return an older
      file with the same name.
 8. **Images are not read this way.** An image is stored as bytes with a caption; it has no

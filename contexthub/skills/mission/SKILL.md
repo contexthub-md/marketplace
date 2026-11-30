@@ -61,10 +61,11 @@ after shaping: that overwrites the plan. For the full research-and-author pipeli
 **Attachments.** Files the research agents must read (md, json, text, images, PDFs) go in
 `attachments` of `ch_create_mission`, never in a note. Recipe: `/contexthub:context`, Attach files
 to a mission. After the create call the response must carry no `error` and every
-`attachment_results` entry must show `status: "registered"`. If not, stop and report the file by
-name; do not start or continue the research. Then confirm each text or PDF file by the `doc_id`
-its entry returned, as the recipe says; an image has no text to read. An existing mission gets
-its files through the recipe's existing-mission step.
+`attachment_results` entry must show `status: "registered"`. If not, follow the recipe's failure
+rule (send the file again only when `retryable` is true, otherwise stop and report it by file
+name and `error_code`); do not start or continue the research. Then confirm each text or PDF
+file by the `doc_id` its entry returned, as the recipe says; an image has no text to read. An
+existing mission gets its files through the recipe's existing-mission step.
 
 ### Update Progress
 

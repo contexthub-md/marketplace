@@ -175,7 +175,8 @@ is set, passed or from the session, and to `"open"` only with no project. Regist
 
 The brief AgentCore researches is `"# {title}\n\n{description}"` -- nothing else. Invest in
 `description`: it decides how close the generated plan is to the one you want. `requested_outputs`
-defaults to `["implementation-plan"]`.
+left out takes the workspace or project setting for `open` and `plan` missions; the platform
+value is `["findings-report"]`.
 
 Poll `ch_get_mission(mission_id)` for `status` and `weaver_plan_status`:
 `generating -> gathering -> structuring -> storing -> ready | failed`.
@@ -185,9 +186,10 @@ Poll `ch_get_mission(mission_id)` for `status` and `weaver_plan_status`:
 `attachments` of `ch_create_mission` takes `{"filename", "mime_type", "content_base64"}` or
 `{"filename", "mime_type", "upload_id"}` entries. The recipe lives in one place:
 `/contexthub:context`, Attach files to a mission. The response carries `attachment_results`, one
-`{attachment_id, doc_id, filename, status, version_id, error}` per file. Any file with
-`status: "error"` blocks dispatch of `plan` / `process` and the response says
-`error: "ATTACHMENT_REGISTRATION_FAILED"`: stop and report it, do not research without it. An
+`{attachment_id, doc_id, filename, status, version_id, error, error_code, retryable, unreadable}`
+per file. Any file with `status: "error"` blocks dispatch of `plan` / `process` and the response
+says `error: "ATTACHMENT_REGISTRATION_FAILED"`: send it again only if `retryable` is true,
+otherwise stop and report it, and do not research without it. An
 existing mission gets its files through the recipe's existing-mission step. Notes written with
 `ch_write_context` are not given to the agents.
 

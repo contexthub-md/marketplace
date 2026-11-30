@@ -1,5 +1,9 @@
 {
- "brain_sha": "feeb2024c984ea03fd53ea1e3c0068363a437abe",
+ "brain_sha": "6e0826b11b539e615d4ee4486d055786861bb844",
+ "pipeline_mode_default": [
+  "plan",
+  "open"
+ ],
  "responses": {
   "ch_attach_file": [
    "caption_status",
@@ -15,9 +19,11 @@
    "mission_id",
    "project_id",
    "registered",
+   "retryable",
    "scope",
    "size_bytes",
    "text_ptr",
+   "unreadable",
    "upload_id",
    "version_id"
   ],
@@ -35,6 +41,7 @@
    "dispatch_state",
    "doc_id",
    "error",
+   "error_code",
    "errors",
    "filename",
    "message",
@@ -47,8 +54,10 @@
    "project_id",
    "quality_tier",
    "requested_outputs",
+   "retryable",
    "status",
    "title",
+   "unreadable",
    "version_id"
   ],
   "ch_get_mission": [
@@ -132,6 +141,7 @@
    "description",
    "doc_id",
    "error",
+   "error_code",
    "expected_planned_steps_revision",
    "filename",
    "message",
@@ -143,15 +153,21 @@
    "progress",
    "project",
    "requested_outputs",
+   "retryable",
    "start_branch",
    "start_branches",
    "status",
    "tags",
    "title",
+   "unreadable",
    "updated",
    "version_id"
   ]
  },
+ "result_status": [
+  "error",
+  "registered"
+ ],
  "tools": {
   "ch_activate_branch": [
    "repo_id",
