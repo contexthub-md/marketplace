@@ -137,15 +137,15 @@ Pass `mission_id` / `project_id` as params too -- they enrich the sidecar metada
 ```
 # Save a plan as a note in a mission's docs folder
 ch_write_context(content_type="mission",
-                 path="30ed80e8.../docs/10x-memory-plan.md",
+                 path="<mission-uuid>/docs/10x-memory-plan.md",
                  content="<file contents>",
-                 mission_id="30ed80e8...", project_id="<project-uuid>")
+                 mission_id="<mission-uuid>", project_id="<project-uuid>")
 
 # List a mission's docs
-ch_list_context(content_type="mission", path="30ed80e8.../docs/", recursive=True)
+ch_list_context(content_type="mission", path="<mission-uuid>/docs/", recursive=True)
 
 # Read one (summary = metadata only, no body)
-ch_read_context(content_type="mission", path="30ed80e8.../docs/plan.md", detail="summary")
+ch_read_context(content_type="mission", path="<mission-uuid>/docs/plan.md", detail="summary")
 ```
 
 ## Performance: fast vs verified write
