@@ -57,8 +57,9 @@ no text to read
    - `error: "PIPELINE_START_FAILED"` with `dispatch_error_code: "attachments_unavailable"`:
      the files are registered but Brain could not read them back, so it started nothing.
      Report it and start the mission again later; do not upload the files again.
-   - `ch_attach_file` returns `registered: true`. An `error` or an `errors` list in that
-     response means the file is not usable: STOP and report it.
+   - `ch_attach_file` returns `registered: true`. An `error` in that response (for example
+     `error: "UNREADABLE_ATTACHMENT"`, a text or PDF file with no readable text) means the
+     file is not attached: STOP and report it with its `message`.
    A mission that runs without its attachments researches the wrong thing, so never go on
    past a failed entry.
 6. **Confirm every text or PDF file by reading it.** No response says "readable" and none
