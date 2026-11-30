@@ -51,11 +51,13 @@ status `execute` with the plan `ready`, deterministic, no AgentCore. Before writ
 guessable from the docstring, unknown keys are dropped silently, and a validation error orphans a
 planless mission. For the full research-and-author pipeline use `/contexthub:mission-forge`.
 
-**Attachments (any shape).** Files the research agents must read (md, json, text, images, PDFs) go
-in `attachments`, never in a note. Recipe: `/contexthub:context`, Attach files to a mission.
-After the create call, check `attachment_results`: every file must show `readable: true`. If one
-does not, stop and report it by name; do not start or continue the research. Re-check any time
-with `ch_get_mission` (`attachments`).
+**Attachments.** Files the research agents must read (md, json, text, images, PDFs) go in
+`attachments` of `ch_create_mission`, never in a note. Recipe: `/contexthub:context`, Attach files
+to a mission. After the create call the response must carry no `error` and every
+`attachment_results` entry must show `status: "registered"`. If not, stop and report the file by
+name; do not start or continue the research. Then read each text or PDF file back as the recipe
+says; an image has no text to read. A mission landed with its plan (shape 3) gets its files
+through the recipe's existing-mission step.
 
 ### Update Progress
 

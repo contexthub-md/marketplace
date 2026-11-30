@@ -27,8 +27,9 @@ ch_create_mission(title="...", description="...", project_id="...", priority="hi
 ```
 This auto-creates `mission/{mission_id}` branches on all linked repos.
 
-Files the mission's agents must read go in `attachments` on that call; recipe and the readable
-check that must pass before any research: `/contexthub:context`, Attach files to a mission.
+Files the mission's agents must read go in `attachments` on that call; the recipe, the response
+check and the read-back that come before any research: `/contexthub:context`, Attach files to a
+mission.
 
 ### 2. Verify Branches Exist
 

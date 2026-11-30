@@ -239,12 +239,14 @@ Poll `ch_get_mission(mission_id)` for `status` and `weaver_plan_status`:
 
 ## Attachments are the only files the research agents read
 
-`attachments` (on either path) takes `{filename, mime_type, content_base64}` or
-`{filename, mime_type, upload_id}` entries. The recipe lives in one place:
+`attachments` of `ch_create_mission` (Path B) takes `{"filename", "mime_type", "content_base64"}` or
+`{"filename", "mime_type", "upload_id"}` entries. The recipe lives in one place:
 `/contexthub:context`, Attach files to a mission. The response carries `attachment_results`, one
-`{filename, doc_id, scope, readable, status}` per file. Any file with `readable: false` or
-`status: "error"` blocks dispatch of `plan` / `process`: stop and report it, do not research
-without it. `docs` (Path A) and notes written with `ch_write_context` are not given to the agents.
+`{attachment_id, filename, status, version_id, error}` per file. Any file with
+`status: "error"` blocks dispatch of `plan` / `process` and the response says
+`error: "ATTACHMENT_REGISTRATION_FAILED"`: stop and report it, do not research without it. A
+Path A mission gets its files after landing, through the recipe's existing-mission step. `docs`
+(Path A) and notes written with `ch_write_context` are not given to the agents.
 
 ## Clear the input-readiness gate or generation stops
 

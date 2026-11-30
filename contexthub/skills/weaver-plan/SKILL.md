@@ -223,9 +223,9 @@ Given: `$ARGUMENTS` (a goal, roadmap item, spec path, or "mission N of <roadmap>
    - Dogfood/full-flow: `ch_create_mission_with_plan(title, phases, project_id, scope, priority)`,
      then trigger execution (`mission_action(mid, "execute")` via the frontend, or the Kanban).
    - Fast local: write `plans/<date>-<slug>.yaml` and `start_mission(path)`.
-   - Input files a todo's agent must read go in `attachments` on the create call, per
-     `/contexthub:context`, Attach files to a mission; every `attachment_results` entry must show
-     `readable: true` before execution is triggered.
+   - Input files the mission needs are attachments: add them to the landed mission with the
+     existing-mission step of `/contexthub:context`, Attach files to a mission, and finish that
+     recipe's checks before execution is triggered.
 6. **Read the plan back before declaring it landed.** `ch_get_mission_plan(mission_id, detail="full")`
    -- verify phase/todo counts, that each phase carries the `blocked_by` you intended, and that the
    specs still hold their content. Repair in place with `ch_edit_mission_plan` (partial `updates` are

@@ -195,10 +195,13 @@ Creating a mission auto-creates `mission/<id>` branches on the project's code re
 
 Files the mission's research agents must read (md, json, text, images, PDFs) are attachments:
 `ch_presign_attachment` -> run the returned curl -> pass the `upload_id` in `attachments` of
-`ch_create_mission` or to `ch_attach_file`, never both -> every `attachment_results` entry
-shows `readable: true`. If one does not, stop and fix it before any research runs. Small text
-files can go inline as `content_base64`. Full recipe: `/contexthub:context`, Attach files to a
-mission. Any client reads them back with `ch_read_attachment(doc_id=...)`.
+`ch_create_mission` or to `ch_attach_file`, never both -> check the response: no `error`, and
+`status: "registered"` on every `attachment_results` entry (`registered: true` from
+`ch_attach_file`) -> read every text or PDF file back with `ch_read_attachment`; an image has
+no text to read. On an `error` or a failed entry, stop and fix it before any research runs.
+Small text files can go inline as `content_base64`. Full recipe: `/contexthub:context`, Attach
+files to a mission. Any client finds an attachment's doc_id with
+`ch_search_attachments(query=...)`.
 
 ### Base commands worth knowing
 

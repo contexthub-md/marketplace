@@ -138,9 +138,9 @@ Returns `{mission_id, doc_paths, plan_version, phase_count, todo_count}`. Report
 
 This lands the mission at status `execute` with the Weaver plan marked `ready` -- it is settled and ready to run. It does NOT trigger AgentCore generation: because you authored the plan, there is nothing to "process." Point the team straight at execution (step 9).
 
-`docs=[]` are mission documents, not agent inputs. A file an agent must read as an input goes in
-`attachments`: see `/contexthub:context`, Attach files to a mission, and check `attachment_results`
-for `readable: true` on every file before execution starts.
+`docs=[]` are mission documents, not agent inputs. A file an agent must read as an input is an
+attachment: add it to the landed mission with the existing-mission step of `/contexthub:context`,
+Attach files to a mission, and finish that recipe's checks before execution starts.
 
 **Then read the plan back -- always.** Call `ch_get_mission_plan(mission_id, detail="full")` (or per
 phase to keep it small) and check phase/todo counts, every phase's `blocked_by`, and that the specs
@@ -188,9 +188,11 @@ Still do steps 1--4 first: connect, research, and review the codebase enough to 
    - Source files the research must use (md, json, text, images, PDFs) go in `attachments` on this
      same call, following `/contexthub:context`, Attach files to a mission. They are the only
      files the research agents are given; a note written with `ch_write_context` is not.
-   - Check `attachment_results` in the response before anything else: every file must show
-     `readable: true`. If one does not, the pipeline is not dispatched; stop, report the file by
-     name and re-attach it. Never let research run without its attachments.
+   - Check the response before anything else: no `error`, and every `attachment_results` entry
+     shows `status: "registered"`. On `error: "ATTACHMENT_REGISTRATION_FAILED"` the mission exists
+     but the pipeline is not dispatched; stop, report the file by name and re-attach it to that
+     mission. Then read each text or PDF file back as the recipe says (an image has no text to
+     read). Never let research run without its attachments.
 
 2. **Write the description for the readiness gate, because it IS the brief.** AgentCore receives `"# {title}\n\n{description}"` and nothing else -- invest everything here: the problem, the desired outcome, the constraints, the relevant repos and areas of the codebase, and the OCXP findings and references from steps 2--4. AgentCore's input-readiness gate needs 4 of 6 checks (goals, title, description, content > 100 chars, impl-plan phases, `docs/implementation-plan.md`), so **always pass `goals` and a description well over 100 characters** -- that clears the gate at 4/6 on its own. A bare title plus one line scores 3/6 and generation stops.
 

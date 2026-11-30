@@ -5,7 +5,9 @@ description: Orientation map for working with ContextHub -- which ch_* tool or /
 
 # ContextHub Start -- Router & Orientation
 
-ContextHub is your project memory + code-intelligence layer: ~73 `ch_*` MCP tools and a set of `/contexthub:*` skills. This skill is the MAP -- it tells you which one to reach for. Skills stay lazy-loaded; invoke the right one per intent rather than loading everything.
+ContextHub is your project memory + code-intelligence layer: the `ch_*` MCP tools and a set of
+`/contexthub:*` skills. This skill is the MAP -- it tells you which one to reach for. Skills stay
+lazy-loaded; invoke the right one per intent rather than loading everything.
 
 ## First moves (any ContextHub project)
 
@@ -36,8 +38,7 @@ ContextHub is your project memory + code-intelligence layer: ~73 `ch_*` MCP tool
 | Read a mission's phases/todos (the Weaver plan) | `ch_get_mission_plan` |
 | Fix a phase/todo in a landed plan, or add/delete/reorder one | `ch_edit_mission_plan` |
 | Pause/resume/kill a running plan, or approve the review gate | `ch_control_mission_plan` |
-| Check a mission's attachments are readable | `ch_get_mission` (`attachments`) |
-| Read or search a mission attachment | `ch_read_attachment`, `ch_search_attachments` |
+| Find, read or confirm a mission attachment | `ch_search_attachments`, then `ch_read_attachment` |
 | Read a Weaver plan's resources, or build a todo's context bundle | `ch_get_mission_resources` |
 | Start dev on a mission (branch + index) | `/contexthub:mission-dev` |
 | Import a GitHub repo | `/contexthub:import` |
@@ -71,11 +72,14 @@ When unsure of a content type or what's available, query live (`ch_list_context_
 
 **Files a mission's agents must read (attachments, not notes):**
 - `ch_presign_attachment` -> run the returned curl -> pass the `upload_id` in `attachments` of
-  `ch_create_mission` or to `ch_attach_file`, never both -> every `attachment_results` entry
-  shows `readable: true`
-- If any entry is not readable, stop and report it; do not start research. Full recipe:
-  `/contexthub:context`, Attach files to a mission.
-- `ch_read_attachment(doc_id=...)` / `ch_search_attachments(query=...)` -- read and search them.
+  `ch_create_mission` or to `ch_attach_file`, never both -> check the response: no `error`, and
+  `status: "registered"` on every `attachment_results` entry (`registered: true` from
+  `ch_attach_file`) -> read every text or PDF file back with `ch_read_attachment`; an image
+  has no text to read
+- On an `error` or a failed entry, stop and report the file; do not start research. Full
+  recipe: `/contexthub:context`, Attach files to a mission.
+- `ch_search_attachments(query=...)` finds an attachment and gives its doc_id;
+  `ch_read_attachment(doc_id=...)` reads it. Both work per project, not per mission.
 
 **Weaver plan (structured phases/todos, not raw docs):**
 - `ch_get_mission_plan` -- READ the plan. Note the `revision` and pass it back as `expected_revision`.
@@ -85,8 +89,8 @@ When unsure of a content type or what's available, query live (`ch_list_context_
 - `ch_control_mission_plan` -- RUN control: pause/resume/kill, approve/reject the review gate, batch
   phase/todo status updates.
 - `ch_get_mission_resources` -- the resources a plan's specs point at: list, read one, or assemble
-  a todo's context bundle (`token_budget`). It scans mission scope only; for uploaded files use
-  `ch_get_mission`.
+  a todo's context bundle (`token_budget`). It scans mission scope only and is not the way to
+  read a file uploaded before the mission existed; use `ch_search_attachments` for those.
 
 **Show vs get:**
 - `ch_show_*` -- renders a zero-token UI panel (user wants to SEE it).
