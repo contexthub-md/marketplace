@@ -104,8 +104,9 @@ FIELD_OF_RE = re.compile(rf"`({NAME})` (?:of|on|in|from) `(ch_{NAME})`")
 TOOL_FIELD_RE = re.compile(rf"`(ch_{NAME})` \(`({NAME})`\)")
 IN_RESPONSE_RE = re.compile(r"([^.;:]*) in (?:that|the) response\b")
 BARE_RE = re.compile(rf"`({NAME})`")
-# A list item or a table row starts its own claim scope inside a paragraph.
-ITEM_RE = re.compile(r"\n(?=\s*(?:[-*]|\d+\.|\|) )")
+# A list item or a table row starts its own claim scope inside a paragraph. The scope ends
+# at the next item, or at a line indented no deeper than the item's own marker.
+ITEM_RE = re.compile(r"(\s*)(?:[-*]|\d+\.|\|) ")
 # Field claims in a code block: the `# -> ...` response comment under an example call.
 COMMENT_RE = re.compile(r"^\s*#(.*)$", re.M)
 COMMENT_KEY_RE = re.compile(rf"\b({NAME}):|[{{,] ?({NAME})(?=[,}}])")
@@ -199,6 +200,18 @@ def field_claims(block: str) -> list[tuple[str, str]]:
     return claims
 
 
+def items(block: str) -> list[str]:
+    parts: list[list[str]] = [[]]
+    depth = -1
+    for line in block.splitlines():
+        marker = ITEM_RE.match(line)
+        if marker or len(line) - len(line.lstrip()) <= depth:
+            parts.append([])
+            depth = len(marker.group(1)) if marker else -1
+        parts[-1].append(line)
+    return ["\n".join(part) for part in parts if part]
+
+
 def check() -> list[str]:
     snapshot = json.loads(SNAPSHOT.read_text())
     tools: dict[str, list[str]] = snapshot["tools"]
@@ -240,7 +253,7 @@ def check() -> list[str]:
             holders = named & set(responses) or ("attachment" in block.lower() and set(responses))
             if not holders:
                 continue
-            for item in [block] if block.startswith("```") else ITEM_RE.split(block):
+            for item in [block] if block.startswith("```") else items(block):
                 own = set(TOOL_RE.findall(item)) & set(tools)
                 wide = own if own & set(responses) else named | holders
                 for tool, key in field_claims(item):
