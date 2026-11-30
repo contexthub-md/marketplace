@@ -200,8 +200,10 @@ Files the mission's research agents must read (md, json, text, images, PDFs) are
 `ch_attach_file`) -> read every text or PDF file back with `ch_read_attachment`; an image has
 no text to read. On an `error` or a failed entry, stop and fix it before any research runs.
 Small text files can go inline as `content_base64`. Full recipe: `/contexthub:context`, Attach
-files to a mission. Any client finds an attachment's doc_id with
-`ch_search_attachments(query=...)`.
+files to a mission. To find and read one from any client:
+`ch_search_attachments(query=...)` -> take the `doc_id` of a hit (a hit is one section; its
+`title` is a heading, not the file name) -> `ch_read_attachment(doc_id=..., level="l0")` ->
+the returned `title` is the file name.
 
 ### Base commands worth knowing
 

@@ -78,8 +78,10 @@ When unsure of a content type or what's available, query live (`ch_list_context_
   has no text to read
 - On an `error` or a failed entry, stop and report the file; do not start research. Full
   recipe: `/contexthub:context`, Attach files to a mission.
-- `ch_search_attachments(query=...)` finds an attachment and gives its doc_id;
-  `ch_read_attachment(doc_id=...)` reads it. Both work per project, not per mission.
+- Find and read one: `ch_search_attachments(query=...)` -> take the `doc_id` of a hit (a hit
+  is one section; its `title` is a heading, not the file name) ->
+  `ch_read_attachment(doc_id=..., level="l0")` -> the returned `title` is the file name.
+  Both work per project, not per mission.
 
 **Weaver plan (structured phases/todos, not raw docs):**
 - `ch_get_mission_plan` -- READ the plan. Note the `revision` and pass it back as `expected_revision`.

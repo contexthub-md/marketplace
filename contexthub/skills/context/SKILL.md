@@ -62,20 +62,27 @@ no text to read
      file is not attached: STOP and report it with its `message`.
    A mission that runs without its attachments researches the wrong thing, so never go on
    past a failed entry.
-6. **Confirm every text or PDF file by reading it.** No response says "readable" and none
-   returns the id the reader tools need, so the proof is a read. Call
-   `ch_search_attachments(query=<a phrase from the file>)`; each of the `hits` names its
-   document by doc_id and title. Then `ch_read_attachment(doc_id=<that doc_id>, level="l0")`
-   must return the file name as `title` plus its `sections` (`level` goes from `"l0"` outline
-   to `"l3"` full text). If a file has no hit, wait a moment and search once more. If it still
-   has none, tell the user by file name that it is registered but not confirmed readable, and
-   never state that the research has read it.
+6. **Confirm every text or PDF file by reading it.** No attach response returns the doc_id
+   the reader needs, so the proof is a search and a read, one file at a time:
+   `ch_search_attachments(query=...)` -> take the `doc_id` of a hit (a hit is one section;
+   its `title` is a heading, not the file name) ->
+   `ch_read_attachment(doc_id=..., level="l0")` -> the returned `title` is the file name
+   - Search with a phrase from the file. `ch_search_attachments` returns `hits`, one
+     `{doc_id, slug, title, order, text, score}` per matching section, so several hits can
+     share one `doc_id` and none of them carries the file name.
+   - Read each distinct `doc_id` with `ch_read_attachment` at `level="l0"`. It returns the
+     document: the file name as `title`, plus its `sections` (`level` goes from `"l0"`
+     outline to `"l3"` full text). A file is confirmed when a read returns its name.
+   - If no read returns the file name, wait a moment and search once more with another
+     phrase. If there is still none, tell the user by file name that the file is registered
+     but not confirmed readable, and never state that the research has read it.
 7. **Images are not read this way.** An image is stored as bytes with a caption; it has no
    text document and no reader tool opens it. That is by design, not a failed attachment.
 8. **The reader tools work per project.** Both need a project (the session project, or
    `project=<project>`). The search covers every attachment in the project, not one mission,
-   so match the hit's title to the file you attached. The doc_id is the only key: the
-   `attachment/...` path is a label, never an input to any tool.
+   so a hit can belong to another mission's file: only the `title` a read returns says which
+   file a doc_id is. The doc_id is the only key: the `attachment/...` path is a label, never
+   an input to any tool.
 9. **`ch_write_context` is not part of this.** It writes notes into the mission folder; the
    research agents are not given those as files to read.
 
@@ -89,9 +96,9 @@ ch_create_mission(title="...", description="...", project_id="<project-uuid>",
                                 "upload_id": "<upload_id>"}])
 # -> attachment_results: [{filename: "catalogue.md", status: "registered", error: null}]
 ch_search_attachments(query="<a phrase from catalogue.md>")
-# -> {hits: [...]}; take the doc_id of the hit titled catalogue.md
+# -> {hits: [{doc_id: "<doc_id>", title: "<a section heading>", text: "..."}]}
 ch_read_attachment(doc_id="<doc_id>", level="l0")
-# -> {title: "catalogue.md", sections: [...]}
+# -> {title: "catalogue.md", sections: [...]}; the file name came back, so it is confirmed
 ```
 
 ## The tools
