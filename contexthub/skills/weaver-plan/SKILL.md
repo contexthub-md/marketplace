@@ -6,8 +6,9 @@ description: Author a Weaver Hub Manager-mode mission plan tuned to how Weaver a
 # Authoring Weaver-Executable Mission Plans
 
 Turn a goal (roadmap item, spec, feature) into a mission plan that Weaver Hub executes end to end.
-The output is either a **local YAML** (`plans/*.yaml`, dev shortcut) or a **Brain-landed plan** via
-`ch_create_mission_with_plan` (production path -- flows over MQTT and exercises the whole pipeline).
+The output is either a **local YAML** (`plans/*.yaml`, dev shortcut) or a **Brain-landed plan**:
+`ch_create_mission(pipeline_mode="process")` generates a plan and `ch_edit_mission_plan` shapes it
+into yours (production path -- flows over MQTT and exercises the whole pipeline).
 
 ## Lane vs `mission-forge`
 
@@ -24,15 +25,16 @@ you need the things `mission-forge` does not encode:
   field does nothing today.)
 - The **inbox-driven / evidence-gated / re-hydrate-from-SSOT** execution model you must author to.
 
-The two share `ch_create_mission_with_plan` and the OCXP-grounding step; when in doubt, forge the
-mission with `mission-forge` and apply this skill's Weaver-specific rules to the phases/todos.
+The two share the Brain landing path (`ch_create_mission`, then `ch_edit_mission_plan`) and the
+OCXP-grounding step; when in doubt, forge the mission with `mission-forge` and apply this skill's
+Weaver-specific rules to the phases/todos.
 
 ## Two ways to land a plan -- pick deliberately
 
 | Path | How | What it tests | When |
 |------|-----|---------------|------|
 | **Local YAML** | write `plans/x.yaml` -> `start_mission(path)` | orchestrator only; **bypasses** Brain/DynamoDB/mqtt-bridge/retained-plan/context-bundles | fast iteration on orchestrator/FSM logic |
-| **Brain-landed (preferred for dogfooding)** | `ch_create_mission_with_plan(...)` -> Brain writes DynamoDB -> mqtt-bridge republishes retained `weaver/{ws}/state/{mid}/plan` -> Weaver `mqtt/inbound` -> `load_from_plan_state` -> Kanban -> `mission_action(mid,"execute")` | the COMPLETE flow: retained hydration, QoS-1 plan echo, `execution_mode` over the wire, context bundles, evidence gate | validating the real system; any dogfood mission |
+| **Brain-landed (preferred for dogfooding)** | `ch_create_mission(pipeline_mode="process")` -> generated plan -> shaped with `ch_edit_mission_plan` -> Brain writes DynamoDB -> mqtt-bridge republishes retained `weaver/{ws}/state/{mid}/plan` -> Weaver `mqtt/inbound` -> `load_from_plan_state` -> Kanban -> `mission_action(mid,"execute")` | the COMPLETE flow: retained hydration, QoS-1 plan echo, `execution_mode` over the wire, context bundles, evidence gate | validating the real system; any dogfood mission |
 
 If the intent is "also test the complete flow," use the Brain-landed path. That is the dogfood loop.
 
@@ -166,26 +168,28 @@ phases:
         # metadata: { model: "bedrock:us.anthropic.claude-sonnet-4-20250514" }  # per-todo tier hint
 ```
 
-### Brain-landed (`ch_create_mission_with_plan`)
+### Brain-landed (`ch_create_mission`, then `ch_edit_mission_plan`)
 
-**Read `../mission-forge/references/mission-plan-schema.md` before writing the payload.** It is the
-code-verified field list for phases, todos, `spec`, and `dod_gate`, the `ch_edit_mission_plan` repair
-surface (editable fields, structural `action`s, `expected_revision`, and every 422/409 it raises), plus
-the silent-drop behaviours you cannot see from the response. The local YAML above and the Brain payload
-are NOT the same shape -- most notably the machine checks live in `dod_gate` (Brain) rather than
-inline in `acceptance_criteria` (which is prose-only on the Brain side).
+No MCP tool lands a hand-authored plan on a mission that has none. AgentCore generates the first
+plan (`pipeline_mode="process"`); you then shape it phase by phase and todo by todo.
 
-`phases: [{ name, goal, acceptance_criteria, completion, dod_gate, depends_on,
-todos: [{ role, description, repo_id, repo_branch, task_type, ownership_type, spec:{...},
-depends_on:[...] }] }]`. Structured `spec` maps to `TodoSpec` (name/location/spec_type/summary/inputs/
-outputs/behavior/constraints/edge_cases/references) and drops any other key without erroring;
-`references` are typed objects and belong INSIDE `spec`. `execution_mode` is carried through
-`load_from_plan_state` (verified: loader.rs deserializes `execution_mode: "manager"`).
+**Read `../mission-forge/references/mission-plan-schema.md` before the first edit.** It is the
+code-verified field list for `spec` and `dod_gate` and the `ch_edit_mission_plan` surface
+(editable fields, structural `action`s, `expected_revision`, and every 422/409 it raises). The
+local YAML above and the Brain plan are NOT the same shape -- most notably the machine checks
+live in `dod_gate` (Brain) rather than inline in `acceptance_criteria` (which is prose-only on the
+Brain side), and dependencies are `blocked_by` on both phases and todos.
 
-Traps that cost a mission each: `dod_gate` command is `{"check": "command", "run": "..."}` -- `command`
-as the field name fails validation, and the failure orphans an already-created planless mission. Phase
-ids are assigned `P{n}` by position, so any `id` you pass is ignored. A todo without `repo_id`
-silently inherits the project's FIRST linked repo.
+Editable on a phase: `name, goal, acceptance_criteria, completion, dod_gate, blocked_by, config,
+execution_target, approval_mode, exit_criteria, rollback_strategy, observability`. On a todo:
+`role, description, repo_id, repo_branch, task_type, ownership_type, spec, blocked_by`.
+Structured `spec` maps to `TodoSpec` (name/location/spec_type/summary/inputs/outputs/behavior/
+constraints/edge_cases/references); `references` are typed objects and belong INSIDE `spec`.
+
+Traps: `dod_gate` command is `{"check": "command", "run": "..."}` -- `command` as the field name
+is a 422. Phase and todo ids are minted by Brain, so use the ids you read from the plan. A todo
+added with `action="add_todo"` takes only `role` and `description`: set its `repo_id` and `spec`
+with a second edit, and check every todo's `repo_id` in the read-back.
 
 **A `file_exists`/`file_contains` check MUST set `repo` when the mission owns more than one repo.**
 With `repo` unset the path resolves against the mission worktree ROOT, where only repo DIRECTORIES
@@ -220,12 +224,15 @@ Given: `$ARGUMENTS` (a goal, roadmap item, spec path, or "mission N of <roadmap>
    tier per todo. Put hard specifics only in guardrails.
 4. **Self-review against this skill's checklist** (below) before landing.
 5. **Land it.**
-   - Dogfood/full-flow: `ch_create_mission_with_plan(title, phases, project_id, scope, priority)`,
-     then trigger execution (`mission_action(mid, "execute")` via the frontend, or the Kanban).
+   - Dogfood/full-flow: `ch_create_mission(title, description, project_id, priority, goals,
+     pipeline_mode="process")`, poll `ch_get_mission` until `weaver_plan_status` is `ready`, read
+     the plan with `ch_get_mission_plan`, shape it into your phases and todos with
+     `ch_edit_mission_plan`, then trigger execution (`mission_action(mid, "execute")` via the
+     frontend, or the Kanban).
    - Fast local: write `plans/<date>-<slug>.yaml` and `start_mission(path)`.
-   - Input files the mission needs are attachments: add them to the landed mission with the
-     existing-mission step of `/contexthub:context`, Attach files to a mission, and finish that
-     recipe's checks before execution is triggered.
+   - Input files the mission needs are attachments: pass them in `attachments` of the create
+     call, or add them later with the existing-mission step of `/contexthub:context`, Attach
+     files to a mission, and finish that recipe's checks before execution is triggered.
 6. **Read the plan back before declaring it landed.** `ch_get_mission_plan(mission_id, detail="full")`
    -- verify phase/todo counts, that each phase carries the `blocked_by` you intended, and that the
    specs still hold their content. Repair in place with `ch_edit_mission_plan` (partial `updates` are
@@ -249,10 +256,11 @@ Given: `$ARGUMENTS` (a goal, roadmap item, spec path, or "mission N of <roadmap>
       commit-per-phase, Brain enum match (`in_progress`/`running`/`executing`).
 - [ ] Every implement todo spec says "commit when acceptance criteria are met."
 - [ ] Fresh `mission_id` (no id reuse).
-- [ ] For full-flow: landed via Brain (`ch_create_mission_with_plan`), not just a local YAML.
-- [ ] Brain payload checked against `../mission-forge/references/mission-plan-schema.md`: `dod_gate`
+- [ ] For full-flow: landed via Brain (`ch_create_mission` + `ch_edit_mission_plan`), not just a
+      local YAML.
+- [ ] Brain plan checked against `../mission-forge/references/mission-plan-schema.md`: `dod_gate`
       uses `run`, `spec` has only its ten fields, `references` are typed objects inside `spec`, every
-      todo names its `repo_id`, every phase after the first has `depends_on`.
+      todo names its `repo_id`, every phase after the first has `blocked_by`.
 - [ ] Every `file_exists`/`file_contains` check in a `dod_gate` names its `repo` (multi-repo mission).
 - [ ] Plan read back with `ch_get_mission_plan` after landing; counts and specs verified.
 

@@ -86,9 +86,6 @@ READ_BACK = (
     "`ch_read_attachment(doc_id=..., level=\"l0\")` -> the returned `title` is the file name"
 )
 ATTACH_TOOLS = ("ch_presign_attachment", "ch_attach_file")
-# Defined in Brain but not registered as a tool (decorator commented out in tools/missions.py).
-# Five skill files still build on it; whether to re-enable it or rewrite them is an open decision.
-UNREGISTERED = {"ch_create_mission_with_plan"}
 READ_TOOLS = ("ch_read_attachment", "ch_search_attachments")
 
 TOOL_RE = re.compile(r"\bch_[a-z0-9_]+")
@@ -237,7 +234,7 @@ def check() -> list[str]:
             for name in TOOL_RE.findall(line):
                 prefix = name.endswith("_")
                 known = any(t.startswith(name) for t in tools) if prefix else name in tools
-                if not known and name not in UNREGISTERED:
+                if not known:
                     errors.append(f"{rel}:{number}: unknown Brain tool {name}")
         for sentence in SENTENCE_RE.split(flat(text)):
             if "attach" not in sentence.lower() or NEGATION_RE.search(sentence):
