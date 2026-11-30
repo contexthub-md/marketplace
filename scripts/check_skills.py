@@ -12,6 +12,10 @@ The snapshot (scripts/brain_mcp_tools.json) holds, generated from the Brain sour
              uncommitted edits in the checkout never reach the snapshot
   tools      every Brain MCP tool -> its parameters
   responses  the attachment-flow tools -> the field names their responses can carry
+  pipeline_mode_default
+             the mode ch_create_mission picks when none is passed, with and without a project
+  result_status
+             the values `status` takes on one attachment_results entry
 A skill may name only tools, parameters and response fields that are in the snapshot.
 """
 
@@ -48,6 +52,7 @@ RESPONSE_SOURCES = {
     "ch_attach_file": [
         ("mcp_server/tools/uploads.py", "ch_attach_file"),
         ("mcp_server/tools/uploads.py", "_error"),
+        ("mcp_server/tools/uploads.py", "_storage_fault"),
         ("uploads/registration.py", "registration_response"),
         ("uploads/registration.py", "finalize_registration"),
     ],
@@ -67,6 +72,9 @@ RESPONSE_SOURCES = {
 ENTRY_MODELS = {
     "ch_search_attachments": ("agentcore/src/adapters/ocxp/readers/brain.py", "DocSectionHit"),
 }
+
+MISSION_SERVICE = "missions/service.py"
+REGISTRATION = "uploads/registration.py"
 
 RECIPE_FILE = "contexthub/skills/context/SKILL.md"
 RECIPE_HEADING = "## Attach files to a mission"
@@ -95,14 +103,32 @@ START = (
     "`ch_create_mission`. That is the only start an MCP tool performs: a mission that exists "
     "and has not started is started by the user from its dashboard page"
 )
-# What `ch_create_mission` does when `pipeline_mode` is left out: Brain missions/service.py,
-# `mode = "plan" if project_id else "open"`. With a project the create call starts research,
-# so register-only is `pipeline_mode="open"` passed explicitly. The recipe carries the line
-# verbatim, and it is the only sentence that may state a default for the mode.
-MODE_DEFAULT = (
-    "a `ch_create_mission` call that leaves `pipeline_mode` out defaults to `\"plan\"` when a "
-    "project is set, passed or from the session, and to `\"open\"` only with no project"
+# What a failed attachment asks of the agent: Brain's attach contract
+# (mcp_server/tools/_attach_contract.py). Every file that names an attach tool carries it
+# verbatim, and every file that shows `attachment_results` names `retryable`.
+RETRY_RULE = (
+    "a failure with `retryable: true` (storage or the reader did not answer) is sent again, "
+    "the same file, at most twice, with `ch_attach_file` or in `attachments` of "
+    "`ch_update_mission` with the returned `mission_id`; any other `error` is a verdict on "
+    "the file: stop and report it by file name and `error_code`, and never create a second "
+    "mission"
 )
+
+
+def mode_default(snapshot: dict) -> str:
+    """What `ch_create_mission` does when `pipeline_mode` is left out, read from Brain.
+
+    With a project the create call starts research, so register-only is `pipeline_mode="open"`
+    passed explicitly. The recipe carries the line verbatim, and it is the only sentence that
+    may state a default for the mode.
+    """
+    with_project, without = snapshot["pipeline_mode_default"]
+    return (
+        "a `ch_create_mission` call that leaves `pipeline_mode` out defaults to "
+        f"`\"{with_project}\"` when a project is set, passed or from the session, and to "
+        f"`\"{without}\"` only with no project"
+    )
+
 ATTACH_TOOLS = ("ch_presign_attachment", "ch_attach_file")
 READ_TOOLS = ("ch_read_attachment", "ch_search_attachments")
 
@@ -127,13 +153,14 @@ COMMENT_RE = re.compile(r"^\s*#(.*)$", re.M)
 COMMENT_KEY_RE = re.compile(rf"\b({NAME}):|[{{,] ?({NAME})(?=[,}}])")
 SENTENCE_RE = re.compile(r"(?<=[.;:|]) ")
 NEGATION_RE = re.compile(r"\b(not|never|no)\b", re.I)
-# A default stated for the pipeline mode: "default" next to `pipeline_mode` or a mode value.
-MODE = r"(?:pipeline_mode|[`\"](?:open|plan|process)[`\"])"
-MODE_DEFAULT_RE = re.compile(
-    rf"{MODE}[^.;:|]{{0,40}}\bdefault|\bdefault[^.;:|]{{0,40}}{MODE}", re.I
-)
-# A call written with `...` in place of arguments is not a full example.
-ELIDED_RE = re.compile(r"(?:^|,)\s*\.\.\.\s*(?:,|$)")
+# A default stated for the pipeline mode: "default" and `pipeline_mode` or a mode value in
+# one sentence.
+MODE_RE = re.compile(r"pipeline_mode|[`\"](?:open|plan|process)[`\"]")
+DEFAULT_RE = re.compile(r"\bdefault", re.I)
+# A search named as the way to confirm a file: "confirm" and "search" in one sentence.
+CONFIRM_RE = re.compile(r"\bconfirm", re.I)
+SEARCH_RE = re.compile(r"\bsearch", re.I)
+STATUS_RE = re.compile(r"\bstatus: ?\\?\"([^\"\\]+)\\?\"")
 MANIFESTS = (".claude-plugin/marketplace.json", "contexthub/.claude-plugin/marketplace.json")
 
 
@@ -191,9 +218,36 @@ def refresh(brain: Path, rev: str) -> None:
                 sys.exit(f"refresh: {rel} has no class {name}; fix ENTRY_MODELS")
             fields |= {n.target.id for n in model.body if isinstance(n, ast.AnnAssign)}
         responses[tool] = sorted(fields)
-    snapshot = {"brain_sha": sha, "tools": tools, "responses": responses}
+    snapshot = {
+        "brain_sha": sha,
+        "tools": tools,
+        "responses": responses,
+        "pipeline_mode_default": mode_choice(git(brain, "show", f"{sha}:{BRAIN_CORE}/{MISSION_SERVICE}")),
+        "result_status": status_values(git(brain, "show", f"{sha}:{BRAIN_CORE}/{REGISTRATION}")),
+    }
     SNAPSHOT.write_text(json.dumps(snapshot, indent=1, sort_keys=True) + "\n")
     print(f"{SNAPSHOT.relative_to(ROOT)}: Brain {sha[:9]}, {len(tools)} tools")
+
+
+def mode_choice(source: str) -> list[str]:
+    """[with a project, without] of the `"plan" if project_id else "open"` Brain falls back to."""
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.IfExp) and ast.unparse(node.test) == "project_id":
+            branches = [node.body, node.orelse]
+            if all(isinstance(b, ast.Constant) and isinstance(b.value, str) for b in branches):
+                return [b.value for b in branches]
+    sys.exit(f"refresh: {MISSION_SERVICE} has no `<mode> if project_id else <mode>` default")
+
+
+def status_values(source: str) -> list[str]:
+    """Every string a `"status"` key is given in a dict literal: the result literals."""
+    values: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        for key, value in zip(node.keys, node.values) if isinstance(node, ast.Dict) else []:
+            if isinstance(key, ast.Constant) and key.value == "status":
+                if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                    values.add(value.value)
+    return sorted(values)
 
 
 def flat(text: str) -> str:
@@ -238,6 +292,7 @@ def check() -> list[str]:
     snapshot = json.loads(SNAPSHOT.read_text())
     tools: dict[str, list[str]] = snapshot["tools"]
     responses: dict[str, list[str]] = snapshot["responses"]
+    default_line = mode_default(snapshot)
     skills = sorted((ROOT / "contexthub/skills").glob("*/SKILL.md"))
     agents = sorted((ROOT / "contexthub/agents").glob("*.md"))
     references = sorted((ROOT / "contexthub/skills").glob("*/references/*.md"))
@@ -268,8 +323,15 @@ def check() -> list[str]:
                 if tool in sentence:
                     errors.append(f"{rel}: {tool} is not an attachment tool: {sentence[:80]}")
         for sentence in SENTENCE_RE.split(flat(text)):
-            if MODE_DEFAULT_RE.search(sentence) and MODE_DEFAULT not in sentence:
-                errors.append(f"{rel}: states a pipeline_mode default Brain lacks: {sentence[:80]}")
+            if MODE_RE.search(sentence) and DEFAULT_RE.search(sentence):
+                if default_line not in sentence:
+                    errors.append(f"{rel}: states a pipeline_mode default Brain lacks: {sentence[:80]}")
+            if CONFIRM_RE.search(sentence) and SEARCH_RE.search(sentence):
+                if not NEGATION_RE.search(sentence):
+                    errors.append(f"{rel}: confirms a file by search: {sentence[:80]}")
+        for value in STATUS_RE.findall(text):
+            if value not in snapshot["result_status"]:
+                errors.append(f"{rel}: status \"{value}\" is not a result Brain returns")
         for block in re.split(r"\n\s*\n", text):
             # A block is held to the response tools it names; one that names none but is
             # about attachments is held to all of them. A list item that names a response
@@ -291,11 +353,18 @@ def check() -> list[str]:
             for kwarg in KWARG_RE.findall(args):
                 if name in tools and kwarg not in tools[name]:
                     errors.append(f"{rel}: {name} has no parameter '{kwarg}'")
-            spelled = args.strip() and not ELIDED_RE.search(args)
-            if name == "ch_create_mission" and spelled and "pipeline_mode" not in args:
+            if name == "ch_create_mission" and args.strip() not in ("", "...") and (
+                "pipeline_mode" not in args
+            ):
                 errors.append(f"{rel}: ch_create_mission call without pipeline_mode: {args[:60]}")
         if any(t in text for t in ATTACH_TOOLS) and SEQUENCE not in flat(text):
             errors.append(f"{rel}: names an attach tool without the canonical sequence line")
+        if (any(t in text for t in ATTACH_TOOLS) or rel == RECIPE_FILE) and RETRY_RULE not in flat(
+            text
+        ):
+            errors.append(f"{rel}: names an attach tool without the canonical failure rule")
+        if "attachment_results" in text and "retryable" not in text:
+            errors.append(f"{rel}: shows attachment_results without the retryable failure rule")
         if "ch_search_attachments" in text and FIND_LATER not in flat(text):
             errors.append(f"{rel}: names the attachment search without the find-later line")
         if rel != RECIPE_FILE and "ch_create_mission" in text and RECIPE_REF not in flat(text):
@@ -307,7 +376,7 @@ def check() -> list[str]:
     recipe = texts[RECIPE_FILE]
     if START not in flat(recipe):
         errors.append(f"{RECIPE_FILE}: the recipe does not carry the mission start line")
-    if MODE_DEFAULT not in flat(recipe):
+    if default_line not in flat(recipe):
         errors.append(f"{RECIPE_FILE}: the recipe does not carry the pipeline_mode default line")
     for needle in (*ATTACH_TOOLS, *READ_TOOLS, "content_base64", "upload_id", "doc_id"):
         if needle not in recipe:
@@ -315,6 +384,20 @@ def check() -> list[str]:
     for tool in READ_TOOLS:
         if tool not in texts["contexthub/agents/researcher.md"]:
             errors.append(f"contexthub/agents/researcher.md: does not name {tool}")
+
+    hooks = json.loads((ROOT / "contexthub/hooks/hooks.json").read_text())["hooks"]
+    for event, groups in hooks.items():
+        for group in groups:
+            for hook in group["hooks"]:
+                name = hook.get("tool")
+                if hook.get("type") != "mcp_tool":
+                    continue
+                if name not in tools:
+                    errors.append(f"hooks.json: {event} names unknown Brain tool {name}")
+                    continue
+                for key in hook.get("input", {}):
+                    if key not in tools[name]:
+                        errors.append(f"hooks.json: {event}: {name} has no parameter '{key}'")
 
     plugin = json.loads((ROOT / "contexthub/.claude-plugin/plugin.json").read_text())["version"]
     for manifest in MANIFESTS:

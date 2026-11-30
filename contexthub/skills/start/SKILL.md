@@ -78,8 +78,11 @@ When unsure of a content type or what's available, query live (`ch_list_context_
   `ch_attach_file`) -> confirm every text or PDF file with
   `ch_read_attachment(doc_id=<doc_id from that result>, level="l0")`: the returned `title` is
   the file name; an image has a null `doc_id` and no text to read
-- On an `error` or a failed entry, stop and report the file; do not start research. Full
-  recipe: `/contexthub:context`, Attach files to a mission.
+- On an `error` or a failed entry: a failure with `retryable: true` (storage or the reader did not
+  answer) is sent again, the same file, at most twice, with `ch_attach_file` or in `attachments` of
+  `ch_update_mission` with the returned `mission_id`; any other `error` is a verdict on the file:
+  stop and report it by file name and `error_code`, and never create a second mission. Do not start
+  research. Full recipe: `/contexthub:context`, Attach files to a mission.
 - `ch_search_attachments(query=...)` finds a file later, across every attachment of the
   project; it does not confirm a file you just attached -> take the `doc_id` of a hit (a hit
   is one section; its `title` is a heading, not the file name) ->

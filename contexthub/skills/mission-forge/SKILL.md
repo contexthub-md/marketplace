@@ -15,7 +15,7 @@ Where `/contexthub:plan` produces a plan you read, and `/contexthub:mission` cre
 Every mission starts with `ch_create_mission`, and a plan exists only after AgentCore generated
 it: no MCP tool lands a hand-authored plan on a mission that has none. Pick one mode per mission:
 
-- **Mode 1 -- You author the plan (default).** You research and design the phases and todos
+- **Mode 1 -- You author the plan (the usual path).** You research and design the phases and todos
   yourself, create the mission with `pipeline_mode="process"` so AgentCore generates a first
   plan from your brief, then shape that plan into yours with `ch_get_mission_plan` and
   `ch_edit_mission_plan`. This is the whole workflow below and is the right path when you can
@@ -143,7 +143,8 @@ ch_create_mission(title, description, project_id, priority, workspace,
    write your phase and task breakdown into it, with the validated references. Pass `goals` and a
    description well over 100 characters, or the readiness gate stops generation. Check the
    response as the attach recipe says (`/contexthub:context`, Attach files to a mission) before
-   anything else: an `error` means stop and report, never a second mission.
+   anything else: an `error` follows the recipe's failure rule (send again only when
+   `retryable` is true, otherwise stop and report), never a second mission.
 2. **Wait for the plan.** Poll `ch_get_mission(mission_id)` until `weaver_plan_status` is `ready`
    (`generating -> gathering -> structuring -> storing -> ready | failed`). On `failed`, report it
    and stop.
@@ -207,10 +208,12 @@ Still do steps 1--4 first: connect, research, and review the codebase enough to 
      files the research agents are given; a note written with `ch_write_context` is not.
    - Check the response before anything else: no `error`, and every `attachment_results` entry
      shows `status: "registered"`. On `error: "ATTACHMENT_REGISTRATION_FAILED"` the mission exists
-     but the pipeline is not dispatched; stop, report the file by name and re-attach it to that
-     mission; no MCP tool starts it afterwards, the user does from its dashboard page (the
-     recipe says how a mission starts). Then confirm each text or PDF file by the `doc_id` its entry returned, as the
-     recipe says (an image has no text to read). Never let research run without its attachments.
+     but the pipeline is not dispatched; apply the recipe's failure rule (send the file again
+     only when `retryable` is true, otherwise stop and report it by name) to that mission. No
+     MCP tool starts it afterwards: the user does, from its dashboard page (the recipe says how
+     a mission starts). Then confirm each text or PDF file by the `doc_id` its entry returned,
+     as the recipe says (an image has no text to read). Never let research run without its
+     attachments.
 
 2. **Write the description for the readiness gate, because it IS the brief.** AgentCore receives `"# {title}\n\n{description}"` and nothing else -- invest everything here: the problem, the desired outcome, the constraints, the relevant repos and areas of the codebase, and the OCXP findings and references from steps 2--4. AgentCore's input-readiness gate needs 4 of 6 checks (goals, title, description, content > 100 chars, impl-plan phases, `docs/implementation-plan.md`), so **always pass `goals` and a description well over 100 characters** -- that clears the gate at 4/6 on its own. A bare title plus one line scores 3/6 and generation stops.
 
