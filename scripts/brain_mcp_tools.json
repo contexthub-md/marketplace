@@ -1,14 +1,16 @@
 {
+ "brain_sha": "17d1f9df23f72d1a38b4c9490bcd4d91d57d4fcc",
  "responses": {
   "ch_attach_file": [
    "caption_status",
    "content_id",
-   "errors",
+   "error",
    "index_error",
    "index_status",
    "indexed",
    "kind",
    "media_type",
+   "message",
    "mission_id",
    "project_id",
    "registered",
@@ -89,8 +91,10 @@
   ],
   "ch_presign_attachment": [
    "curl",
+   "error",
    "expires_in",
    "fields",
+   "message",
    "upload_id",
    "url"
   ],
@@ -106,9 +110,15 @@
    "title"
   ],
   "ch_search_attachments": [
+   "doc_id",
    "error",
    "hits",
-   "message"
+   "message",
+   "order",
+   "score",
+   "slug",
+   "text",
+   "title"
   ],
   "ch_update_mission": [
    "attachment_id",

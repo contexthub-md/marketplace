@@ -2,10 +2,14 @@
 """Lint the plugin text against the Brain MCP contract. Standard library only.
 
     python3 scripts/check_skills.py                      check, exit 1 on any finding
-    python3 scripts/check_skills.py --refresh <brain>    rewrite the tool snapshot from a
+    python3 scripts/check_skills.py --refresh <brain> [rev]
+                                                         rewrite the tool snapshot from one
+                                                         commit (default HEAD) of a
                                                          contexthub-brain checkout
 
 The snapshot (scripts/brain_mcp_tools.json) holds, generated from the Brain source:
+  brain_sha  the Brain commit it was generated from; files are read from that commit, so
+             uncommitted edits in the checkout never reach the snapshot
   tools      every Brain MCP tool -> its parameters
   responses  the attachment-flow tools -> the field names their responses can carry
 A skill may name only tools, parameters and response fields that are in the snapshot.
@@ -16,6 +20,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -42,16 +47,25 @@ RESPONSE_SOURCES = {
     ],
     "ch_attach_file": [
         ("mcp_server/tools/uploads.py", "ch_attach_file"),
+        ("mcp_server/tools/uploads.py", "_error"),
         ("uploads/registration.py", "registration_response"),
         ("uploads/registration.py", "finalize_registration"),
     ],
-    "ch_presign_attachment": [("mcp_server/tools/uploads.py", "ch_presign_attachment")],
+    "ch_presign_attachment": [
+        ("mcp_server/tools/uploads.py", "ch_presign_attachment"),
+        ("mcp_server/tools/uploads.py", "_error"),
+    ],
     "ch_read_attachment": [
         ("mcp_server/tools/attachments.py", "ch_read_attachment"),
         ("mcp_server/tools/attachments.py", "read_attachment_doc"),
         ("mcp_server/tools/attachments.py", "_read_mcp_source_doc"),
     ],
     "ch_search_attachments": [("mcp_server/tools/attachments.py", "ch_search_attachments")],
+}
+# Tool -> the typed model of one entry of a list its response passes through from the engine.
+# The model's annotated names are the fields a skill may claim on such an entry.
+ENTRY_MODELS = {
+    "ch_search_attachments": ("agentcore/src/adapters/ocxp/readers/brain.py", "DocSectionHit"),
 }
 
 RECIPE_FILE = "contexthub/skills/context/SKILL.md"
@@ -65,6 +79,12 @@ SEQUENCE = (
     "`attachment_results` entry (`registered: true` from `ch_attach_file`) -> "
     "read every text or PDF file back with `ch_read_attachment`; an image has no text to read"
 )
+# The one-line read-back. Every file that names the search tool carries it verbatim.
+READ_BACK = (
+    "`ch_search_attachments(query=...)` -> take the `doc_id` of a hit (a hit is one section; "
+    "its `title` is a heading, not the file name) -> "
+    "`ch_read_attachment(doc_id=..., level=\"l0\")` -> the returned `title` is the file name"
+)
 ATTACH_TOOLS = ("ch_presign_attachment", "ch_attach_file")
 # Defined in Brain but not registered as a tool (decorator commented out in tools/missions.py).
 # Five skill files still build on it; whether to re-enable it or rewrite them is an open decision.
@@ -75,12 +95,17 @@ TOOL_RE = re.compile(r"\bch_[a-z0-9_]+")
 CALL_RE = re.compile(r"\b(ch_[a-z0-9_]+)\(([^()]*)\)")
 KWARG_RE = re.compile(r"(?:^|[,\s])([a-z_][a-z0-9_]*)=")
 NAME = r"[a-z_][a-z0-9_]*"
-# Field claims in prose: `key: value`, `{a, b}`, "`x` of `ch_tool`", "`ch_tool` (`x`)".
+# Field claims in prose: `key: value`, `{a, b}`, "`x` of `ch_tool`", "`ch_tool` (`x`)",
+# "`x` ... in that response".
 # A shape with quoted keys, `{"a", "b"}`, is an input entry and is not a response claim.
 CLAIM_RE = re.compile(rf"`({NAME}): [^`]+`")
 SHAPE_RE = re.compile(rf"`\{{((?:{NAME}, )+{NAME})\}}`")
 FIELD_OF_RE = re.compile(rf"`({NAME})` (?:of|on|in|from) `(ch_{NAME})`")
 TOOL_FIELD_RE = re.compile(rf"`(ch_{NAME})` \(`({NAME})`\)")
+IN_RESPONSE_RE = re.compile(r"([^.;:]*) in (?:that|the) response\b")
+BARE_RE = re.compile(rf"`({NAME})`")
+# A list item or a table row starts its own claim scope inside a paragraph.
+ITEM_RE = re.compile(r"\n(?=\s*(?:[-*]|\d+\.|\|) )")
 # Field claims in a code block: the `# -> ...` response comment under an example call.
 COMMENT_RE = re.compile(r"^\s*#(.*)$", re.M)
 COMMENT_KEY_RE = re.compile(rf"\b({NAME}):|[{{,] ?({NAME})(?=[,}}])")
@@ -89,9 +114,12 @@ NEGATION_RE = re.compile(r"\b(not|never|no)\b", re.I)
 MANIFESTS = (".claude-plugin/marketplace.json", "contexthub/.claude-plugin/marketplace.json")
 
 
-def functions(path: Path) -> dict[str, ast.AST]:
-    nodes = ast.walk(ast.parse(path.read_text()))
-    return {n.name: n for n in nodes if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+def definitions(source: str, *kinds: type) -> dict[str, ast.AST]:
+    return {n.name: n for n in ast.walk(ast.parse(source)) if isinstance(n, kinds)}
+
+
+def functions(source: str) -> dict[str, ast.AST]:
+    return definitions(source, ast.FunctionDef, ast.AsyncFunctionDef)
 
 
 def response_fields(node: ast.AST) -> set[str]:
@@ -105,10 +133,20 @@ def response_fields(node: ast.AST) -> set[str]:
     return fields
 
 
-def refresh(brain: Path) -> None:
+def git(brain: Path, *args: str) -> str:
+    done = subprocess.run(["git", "-C", str(brain), *args], capture_output=True, text=True)
+    if done.returncode:
+        sys.exit(f"refresh: git {' '.join(args)} failed in {brain}: {done.stderr.strip()}")
+    return done.stdout.strip()
+
+
+def refresh(brain: Path, rev: str) -> None:
+    sha = git(brain, "rev-parse", f"{rev}^{{commit}}")
     tools: dict[str, list[str]] = {}
-    for path in sorted((brain / BRAIN_TOOLS_DIR).glob("*.py")):
-        for name, node in functions(path).items():
+    for rel in git(brain, "ls-tree", "--name-only", sha, f"{BRAIN_TOOLS_DIR}/").splitlines():
+        if not rel.endswith(".py"):
+            continue
+        for name, node in functions(git(brain, "show", f"{sha}:{rel}")).items():
             decorated = any("tool" in ast.unparse(d).split("(")[0] for d in node.decorator_list)
             if decorated and name.startswith("ch_"):
                 args = node.args
@@ -119,14 +157,20 @@ def refresh(brain: Path) -> None:
             sys.exit(f"refresh: {tool} is not a registered Brain tool any more")
         fields: set[str] = set()
         for rel, name in sources:
-            found = functions(brain / BRAIN_CORE / rel)
+            found = functions(git(brain, "show", f"{sha}:{BRAIN_CORE}/{rel}"))
             if name not in found:
                 sys.exit(f"refresh: {rel} has no function {name}; fix RESPONSE_SOURCES")
             fields |= response_fields(found[name])
+        if tool in ENTRY_MODELS:
+            rel, name = ENTRY_MODELS[tool]
+            model = definitions(git(brain, "show", f"{sha}:{rel}"), ast.ClassDef).get(name)
+            if model is None:
+                sys.exit(f"refresh: {rel} has no class {name}; fix ENTRY_MODELS")
+            fields |= {n.target.id for n in model.body if isinstance(n, ast.AnnAssign)}
         responses[tool] = sorted(fields)
-    snapshot = {"tools": tools, "responses": responses}
+    snapshot = {"brain_sha": sha, "tools": tools, "responses": responses}
     SNAPSHOT.write_text(json.dumps(snapshot, indent=1, sort_keys=True) + "\n")
-    print(f"{SNAPSHOT.relative_to(ROOT)}: {len(tools)} tools, {len(responses)} with responses")
+    print(f"{SNAPSHOT.relative_to(ROOT)}: Brain {sha[:9]}, {len(tools)} tools")
 
 
 def flat(text: str) -> str:
@@ -151,6 +195,7 @@ def field_claims(block: str) -> list[tuple[str, str]]:
     claims += [("", key) for shape in SHAPE_RE.findall(text) for key in shape.split(", ")]
     claims += [(tool, key) for key, tool in FIELD_OF_RE.findall(text)]
     claims += [(tool, key) for tool, key in TOOL_FIELD_RE.findall(text)]
+    claims += [("", key) for said in IN_RESPONSE_RE.findall(text) for key in BARE_RE.findall(said)]
     return claims
 
 
@@ -189,23 +234,29 @@ def check() -> list[str]:
                     errors.append(f"{rel}: {tool} is not an attachment tool: {sentence[:80]}")
         for block in re.split(r"\n\s*\n", text):
             # A block is held to the response tools it names; one that names none but is
-            # about attachments is held to all of them.
+            # about attachments is held to all of them. A list item that names a response
+            # tool itself is held to the tools it names, not to the whole block's.
             named = set(TOOL_RE.findall(block)) & set(tools)
             holders = named & set(responses) or ("attachment" in block.lower() and set(responses))
             if not holders:
                 continue
-            for tool, key in field_claims(block):
-                scope = [tool] if tool else sorted(named | holders)
-                known = {f for t in scope for f in tools.get(t, []) + responses.get(t, [])}
-                if (not tool or tool in responses) and key not in known:
-                    where = tool or "/".join(sorted(holders))
-                    errors.append(f"{rel}: {where} has no parameter or response field '{key}'")
+            for item in [block] if block.startswith("```") else ITEM_RE.split(block):
+                own = set(TOOL_RE.findall(item)) & set(tools)
+                wide = own if own & set(responses) else named | holders
+                for tool, key in field_claims(item):
+                    scope = [tool] if tool else sorted(wide)
+                    known = {f for t in scope for f in tools.get(t, []) + responses.get(t, [])}
+                    if (not tool or tool in responses) and key not in known:
+                        where = tool or "/".join(sorted(wide & set(responses)))
+                        errors.append(f"{rel}: {where} has no parameter or response field '{key}'")
         for name, args in CALL_RE.findall(flat(text)):
             for kwarg in KWARG_RE.findall(args):
                 if name in tools and kwarg not in tools[name]:
                     errors.append(f"{rel}: {name} has no parameter '{kwarg}'")
         if any(t in text for t in ATTACH_TOOLS) and SEQUENCE not in flat(text):
             errors.append(f"{rel}: names an attach tool without the canonical sequence line")
+        if "ch_search_attachments" in text and READ_BACK not in flat(text):
+            errors.append(f"{rel}: names the attachment search without the read-back line")
         if rel != RECIPE_FILE and "ch_create_mission" in text and RECIPE_REF not in flat(text):
             errors.append(f"{rel}: creates missions without pointing at '{RECIPE_REF}'")
 
@@ -229,8 +280,8 @@ def check() -> list[str]:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["--refresh"] and len(sys.argv) == 3:
-        refresh(Path(sys.argv[2]))
+    if sys.argv[1:2] == ["--refresh"] and len(sys.argv) in (3, 4):
+        refresh(Path(sys.argv[2]), (sys.argv[3:] or ["HEAD"])[0])
         sys.exit(0)
     found = check()
     print("\n".join(found) if found else "check_skills: ok")
