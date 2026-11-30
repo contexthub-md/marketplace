@@ -1,9 +1,10 @@
 {
- "brain_sha": "2acf53c5d2975c0e97492534efa0ec1322dfbc34",
+ "brain_sha": "feeb2024c984ea03fd53ea1e3c0068363a437abe",
  "responses": {
   "ch_attach_file": [
    "caption_status",
    "content_id",
+   "doc_id",
    "error",
    "index_error",
    "index_status",
@@ -32,6 +33,7 @@
    "dispatch_error",
    "dispatch_error_code",
    "dispatch_state",
+   "doc_id",
    "error",
    "errors",
    "filename",
@@ -128,6 +130,7 @@
    "clear_budget_usd",
    "context_sources",
    "description",
+   "doc_id",
    "error",
    "expected_planned_steps_revision",
    "filename",
