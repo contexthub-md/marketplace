@@ -197,13 +197,16 @@ Files the mission's research agents must read (md, json, text, images, PDFs) are
 `ch_presign_attachment` -> run the returned curl -> pass the `upload_id` in `attachments` of
 `ch_create_mission` or to `ch_attach_file`, never both -> check the response: no `error`, and
 `status: "registered"` on every `attachment_results` entry (`registered: true` from
-`ch_attach_file`) -> read every text or PDF file back with `ch_read_attachment`; an image has
-no text to read. On an `error` or a failed entry, stop and fix it before any research runs.
+`ch_attach_file`) -> confirm every text or PDF file with
+`ch_read_attachment(doc_id=<doc_id from that result>, level="l0")`: the returned `title` is
+the file name; an image has a null `doc_id` and no text to read. On an `error` or a failed
+entry, stop and fix it before any research runs.
 Small text files can go inline as `content_base64`. Full recipe: `/contexthub:context`, Attach
-files to a mission. To find and read one from any client:
-`ch_search_attachments(query=...)` -> take the `doc_id` of a hit (a hit is one section; its
-`title` is a heading, not the file name) -> `ch_read_attachment(doc_id=..., level="l0")` ->
-the returned `title` is the file name.
+files to a mission.
+`ch_search_attachments(query=...)` finds a file later, across every attachment of the
+project; it does not confirm a file you just attached -> take the `doc_id` of a hit (a hit is
+one section; its `title` is a heading, not the file name) ->
+`ch_read_attachment(doc_id=..., level="l0")` -> the returned `title` is the file name.
 
 ### Base commands worth knowing
 

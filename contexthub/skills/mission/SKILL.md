@@ -57,9 +57,9 @@ after shaping: that overwrites the plan. For the full research-and-author pipeli
 `attachments` of `ch_create_mission`, never in a note. Recipe: `/contexthub:context`, Attach files
 to a mission. After the create call the response must carry no `error` and every
 `attachment_results` entry must show `status: "registered"`. If not, stop and report the file by
-name; do not start or continue the research. Then read each text or PDF file back as the recipe
-says; an image has no text to read. An existing mission gets its files through the recipe's
-existing-mission step.
+name; do not start or continue the research. Then confirm each text or PDF file by the `doc_id`
+its entry returned, as the recipe says; an image has no text to read. An existing mission gets
+its files through the recipe's existing-mission step.
 
 ### Update Progress
 

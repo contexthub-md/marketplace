@@ -97,9 +97,10 @@ written, the rest of the phase/todo is untouched.
 |---|---|
 | `name`, `order`, `blocked_by`, `config`, `todos`, `execution_target`, `approval_mode`, `goal`, `acceptance_criteria`, `completion`, `dod_gate`, `exit_criteria`, `rollback_strategy`, `observability` | `role`, `description`, `file_paths`, `blocked_by`, `estimate`, `context_keys`, `spec`, `execution_target`, `repo_id`, `repo_branch`, `task_type`, `ownership_type` |
 
-The gating fields are editable -- a wrong `dod_gate`, `goal`, or `repo_id` is an edit, not a reason to
-recreate the mission. **One exception:** `ownership_type` is a TODO field only. Brain's `WeaverPhase`
-model has no such field (weaver-hub's Rust `Phase` struct does), so there is nothing to set on a phase.
+The gating fields are editable -- a wrong `dod_gate`, `goal`, or `repo_id` is an edit, not a
+reason to recreate the mission. **One exception:** `ownership_type` is a TODO field only. Brain's
+`WeaverPhase` model has no such field (weaver-hub's Rust `Phase` struct does), so there is
+nothing to set on a phase.
 
 Sending a phase's whole `todos` array still rebuilds every entry as `WeaverTodo(**t)`, so each dict
 must carry at least `id`, `role`, and `description` and anything you omit reverts to its default
@@ -179,7 +180,7 @@ Poll `ch_get_mission(mission_id)` for `status` and `weaver_plan_status`:
 `attachments` of `ch_create_mission` takes `{"filename", "mime_type", "content_base64"}` or
 `{"filename", "mime_type", "upload_id"}` entries. The recipe lives in one place:
 `/contexthub:context`, Attach files to a mission. The response carries `attachment_results`, one
-`{attachment_id, filename, status, version_id, error}` per file. Any file with
+`{attachment_id, doc_id, filename, status, version_id, error}` per file. Any file with
 `status: "error"` blocks dispatch of `plan` / `process` and the response says
 `error: "ATTACHMENT_REGISTRATION_FAILED"`: stop and report it, do not research without it. An
 existing mission gets its files through the recipe's existing-mission step. Notes written with

@@ -11,7 +11,7 @@ ContextHub stores documents (mission docs, project docs, SOPs, artifacts, etc.) 
 
 Two stores, two jobs. Pick by who must read the file:
 
-- **A file the mission's research agents must read** (md, json, text, image, PDF) is an
+- **A file the mission's research agents must read** (md, json, text, code, image, PDF) is an
   ATTACHMENT. Follow "Attach files to a mission" below. Nothing else reaches the agents.
 - **A note or document you keep in ContextHub** (a plan, notes, a project doc) goes through
   `ch_write_context`. It lands in the mission or project docs folder and the KB, and is NOT in
@@ -26,8 +26,9 @@ The sequence, in one line:
 `ch_presign_attachment` -> run the returned curl -> pass the `upload_id` in `attachments` of
 `ch_create_mission` or to `ch_attach_file`, never both -> check the response: no `error`, and
 `status: "registered"` on every `attachment_results` entry (`registered: true` from
-`ch_attach_file`) -> read every text or PDF file back with `ch_read_attachment`; an image has
-no text to read
+`ch_attach_file`) -> confirm every text or PDF file with
+`ch_read_attachment(doc_id=<doc_id from that result>, level="l0")`: the returned `title` is
+the file name; an image has a null `doc_id` and no text to read
 
 1. **Small text file (md, json, text; at or under 64 KB decoded), new mission.** Base64-encode
    it and pass it inline:
@@ -38,7 +39,7 @@ no text to read
    `curl` yourself, replacing its `file=@/path/to/your/local/file` placeholder with the local
    path. Then pass `{"filename", "mime_type", "upload_id"}` in `attachments` of
    `ch_create_mission`. The presign alone attaches nothing.
-3. **Existing mission.** `ch_attach_file(filename, mime_type, mission_id=<mission>,
+3. **Existing mission, in any status.** `ch_attach_file(filename, mime_type, mission_id=<mission>,
    content_base64=...)` for a small file, or `ch_presign_attachment(..., mission_id=<mission>)`,
    the curl, then `ch_attach_file(filename, mime_type, mission_id=<mission>, upload_id=...)`.
    A mission still in draft also takes the same entries through
@@ -47,49 +48,63 @@ no text to read
    call OR into `ch_attach_file`, never two of them, and only once.
 5. **Check the response before anything else.** The fields to read:
    - `ch_create_mission` and `ch_update_mission` return `attachment_results`, one
-     `{attachment_id, filename, status, version_id, error}` per file. Every entry must show
-     `status: "registered"`.
+     `{attachment_id, doc_id, filename, status, version_id, error}` per file. Every entry
+     must show `status: "registered"`. Keep each `doc_id`: step 7 reads the file by it.
    - `error: "ATTACHMENT_REGISTRATION_FAILED"` at the top of the response: the mission exists
      (its `mission_id` is in the response) and nothing was started. The `message` names the
      first failed file and each failed entry carries its own `error`. STOP, report the file
      and the error to the user, then re-attach it to that same mission (step 3). Do not create
      a second mission.
    - `error: "PIPELINE_START_FAILED"` with `dispatch_error_code: "attachments_unavailable"`:
-     the files are registered but Brain could not read them back, so it started nothing.
-     Report it and start the mission again later; do not upload the files again.
-   - `ch_attach_file` returns `registered: true`. An `error` in that response (for example
-     `error: "UNREADABLE_ATTACHMENT"`, a text or PDF file with no readable text) means the
-     file is not attached: STOP and report it with its `message`.
+     the files are registered but Brain could not check that they are readable, so it started
+     nothing. STOP and report the `mission_id` and the error to the user. Do not upload the
+     files again and do not create a second mission.
+   - `ch_attach_file` returns `registered: true` and the `doc_id`. An `error` in that
+     response (for example `error: "UNREADABLE_ATTACHMENT"`, a text or PDF file with no
+     readable text) means the file is not attached: STOP and report it with its `message`.
    A mission that runs without its attachments researches the wrong thing, so never go on
    past a failed entry.
-   What this check gates depends on `pipeline_mode`. With `"open"` nothing runs until you
-   start it, so steps 5 and 6 come before any research. With `"plan"` or `"process"` the
-   pipeline starts inside `ch_create_mission`: Brain itself refuses to start it on a failed
-   registration or an unreadable file (the two errors above), and step 6 then confirms the
-   files while the run is already going. It does not hold the run back.
-6. **Confirm every text or PDF file by reading it.** No attach response returns the doc_id
-   the reader needs, so the proof is a search and a read, one file at a time:
-   `ch_search_attachments(query=...)` -> take the `doc_id` of a hit (a hit is one section;
-   its `title` is a heading, not the file name) ->
+6. **Know how the mission starts.** `pipeline_mode="plan"` or `"process"` starts the mission
+   inside `ch_create_mission`. That is the only start an MCP tool performs: a mission that
+   exists and has not started is started by the user from its dashboard page.
+   - With `"plan"` or `"process"` Brain registers the files and then starts the run. It
+     refuses the start when a registration failed or when its own readable check could not
+     complete (the two errors above). A file that can never be read does not stop the start
+     and is not named in the create response, so step 7 is what finds it, while the run is
+     already going. Step 7 does not hold the run back.
+   - With `"open"` the mission is only registered, so steps 5 and 7 come before any research.
+     Then give the user the `dashboard_url` of `ch_create_mission`: they start the mission
+     on that page.
+   - After a failed registration (re-attached with step 3) or a failed start, report the
+     `mission_id`: the user starts that mission from its dashboard page. Never create a
+     second mission to get a run.
+7. **Confirm every text or PDF file by its own doc_id.** One read per file, with the `doc_id`
+   its result returned: `ch_read_attachment(doc_id=<doc_id from that result>, level="l0")`.
+   - The read returns the document: the file name as `title`, plus its `sections` (`level`
+     goes from `"l0"` outline to `"l3"` full text). A file is confirmed when the read of its
+     own `doc_id` returns its name.
+   - On `error: "NOT_FOUND"` read once more. If it stays, tell the user by file name that the
+     file is registered but not confirmed readable, and never state that the research has
+     read it.
+   - Never confirm by search: the search covers the whole project, so it can return an older
+     file with the same name.
+8. **Images are not read this way.** An image is stored as bytes with a caption; it has no
+   text document, its `doc_id` is null and no reader tool opens it. That is by design, not a
+   failed attachment.
+9. **Finding a file later.**
+   `ch_search_attachments(query=...)` finds a file later, across every attachment of the
+   project; it does not confirm a file you just attached -> take the `doc_id` of a hit (a hit
+   is one section; its `title` is a heading, not the file name) ->
    `ch_read_attachment(doc_id=..., level="l0")` -> the returned `title` is the file name
-   - Search with a phrase from the file. `ch_search_attachments` returns `hits`, one
-     `{doc_id, slug, title, order, text, score}` per matching section, so several hits can
-     share one `doc_id` and none of them carries the file name.
-   - Read each distinct `doc_id` with `ch_read_attachment` at `level="l0"`. It returns the
-     document: the file name as `title`, plus its `sections` (`level` goes from `"l0"`
-     outline to `"l3"` full text). A file is confirmed when a read returns its name.
-   - If no read returns the file name, wait a moment and search once more with another
-     phrase. If there is still none, tell the user by file name that the file is registered
-     but not confirmed readable, and never state that the research has read it.
-7. **Images are not read this way.** An image is stored as bytes with a caption; it has no
-   text document and no reader tool opens it. That is by design, not a failed attachment.
-8. **The reader tools work per project.** Both need a project (the session project, or
-   `project=<project>`). The search covers every attachment in the project, not one mission,
-   so a hit can belong to another mission's file: only the `title` a read returns says which
-   file a doc_id is. The doc_id is the only key: the `attachment/...` path is a label, never
-   an input to any tool.
-9. **`ch_write_context` is not part of this.** It writes notes into the mission folder; the
-   research agents are not given those as files to read.
+   - `ch_search_attachments` returns `hits`, one `{doc_id, slug, title, order, text, score}`
+     per matching section, so several hits can share one `doc_id` and a hit can belong to
+     another mission's file. Hit `text` is an excerpt: read the section in full with
+     `ch_read_attachment(doc_id=..., level="l2", section=<slug>)`.
+   - Both reader tools need a project (the session project, or `project=<project>`). The
+     doc_id is the only key: the `attachment/...` path is a label, never an input to any
+     tool.
+10. **`ch_write_context` is not part of this.** It writes notes into the mission folder; the
+    research agents are not given those as files to read.
 
 ```
 ch_presign_attachment(filename="catalogue.md", mime_type="text/markdown",
@@ -99,9 +114,8 @@ ch_create_mission(title="...", description="...", project_id="<project-uuid>",
                   pipeline_mode="plan",
                   attachments=[{"filename": "catalogue.md", "mime_type": "text/markdown",
                                 "upload_id": "<upload_id>"}])
-# -> attachment_results: [{filename: "catalogue.md", status: "registered", error: null}]
-ch_search_attachments(query="<a phrase from catalogue.md>")
-# -> {hits: [{doc_id: "<doc_id>", title: "<a section heading>", text: "..."}]}
+# -> attachment_results: [{filename: "catalogue.md", status: "registered", error: null,
+#                          doc_id: "<doc_id>"}]
 ch_read_attachment(doc_id="<doc_id>", level="l0")
 # -> {title: "catalogue.md", sections: [...]}; the file name came back, so it is confirmed
 ```
@@ -155,7 +169,7 @@ ch_read_context(content_type="mission", path="<mission-uuid>/docs/plan.md", deta
 ## Common mistakes
 
 - **Saving a file with `ch_write_context` when research agents must read it** -- that is a note,
-  not an input. Use the recipe above, then read the file back with `ch_read_attachment`.
+  not an input. Use the recipe above, then read the file by the `doc_id` its result returned.
 - **Falling back to `ch_create_memo`** because you didn't find a doc-write tool -- use `ch_write_context`. Memos are findings/alerts, not documents.
 - **Writing raw to S3** -- bypasses metadata + KB indexing; the doc won't be searchable or properly tagged.
 - **Forgetting `confirm=True`** on a recursive delete -- the tool refuses without it.

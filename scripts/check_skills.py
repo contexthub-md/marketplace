@@ -77,13 +77,23 @@ SEQUENCE = (
     "`attachments` of `ch_create_mission` or to `ch_attach_file`, never both -> "
     "check the response: no `error`, and `status: \"registered\"` on every "
     "`attachment_results` entry (`registered: true` from `ch_attach_file`) -> "
-    "read every text or PDF file back with `ch_read_attachment`; an image has no text to read"
+    "confirm every text or PDF file with "
+    "`ch_read_attachment(doc_id=<doc_id from that result>, level=\"l0\")`: the returned "
+    "`title` is the file name; an image has a null `doc_id` and no text to read"
 )
-# The one-line read-back. Every file that names the search tool carries it verbatim.
-READ_BACK = (
-    "`ch_search_attachments(query=...)` -> take the `doc_id` of a hit (a hit is one section; "
-    "its `title` is a heading, not the file name) -> "
+# The one-line search. Every file that names the search tool carries it verbatim.
+FIND_LATER = (
+    "`ch_search_attachments(query=...)` finds a file later, across every attachment of the "
+    "project; it does not confirm a file you just attached -> take the `doc_id` of a hit (a "
+    "hit is one section; its `title` is a heading, not the file name) -> "
     "`ch_read_attachment(doc_id=..., level=\"l0\")` -> the returned `title` is the file name"
+)
+# How a mission starts. The recipe carries it verbatim: it may not send the agent to a start
+# that no MCP tool performs.
+START = (
+    "`pipeline_mode=\"plan\"` or `\"process\"` starts the mission inside "
+    "`ch_create_mission`. That is the only start an MCP tool performs: a mission that exists "
+    "and has not started is started by the user from its dashboard page"
 )
 ATTACH_TOOLS = ("ch_presign_attachment", "ch_attach_file")
 READ_TOOLS = ("ch_read_attachment", "ch_search_attachments")
@@ -265,8 +275,8 @@ def check() -> list[str]:
                     errors.append(f"{rel}: {name} has no parameter '{kwarg}'")
         if any(t in text for t in ATTACH_TOOLS) and SEQUENCE not in flat(text):
             errors.append(f"{rel}: names an attach tool without the canonical sequence line")
-        if "ch_search_attachments" in text and READ_BACK not in flat(text):
-            errors.append(f"{rel}: names the attachment search without the read-back line")
+        if "ch_search_attachments" in text and FIND_LATER not in flat(text):
+            errors.append(f"{rel}: names the attachment search without the find-later line")
         if rel != RECIPE_FILE and "ch_create_mission" in text and RECIPE_REF not in flat(text):
             errors.append(f"{rel}: creates missions without pointing at '{RECIPE_REF}'")
 
@@ -274,6 +284,8 @@ def check() -> list[str]:
     if holders != [RECIPE_FILE] or texts[RECIPE_FILE].splitlines().count(RECIPE_HEADING) != 1:
         errors.append(f"'{RECIPE_HEADING}' must exist exactly once, in {RECIPE_FILE}: {holders}")
     recipe = texts[RECIPE_FILE]
+    if START not in flat(recipe):
+        errors.append(f"{RECIPE_FILE}: the recipe does not carry the mission start line")
     for needle in (*ATTACH_TOOLS, *READ_TOOLS, "content_base64", "upload_id", "doc_id"):
         if needle not in recipe:
             errors.append(f"{RECIPE_FILE}: the recipe does not mention {needle}")

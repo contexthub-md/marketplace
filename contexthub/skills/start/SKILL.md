@@ -38,7 +38,8 @@ lazy-loaded; invoke the right one per intent rather than loading everything.
 | Read a mission's phases/todos (the Weaver plan) | `ch_get_mission_plan` |
 | Fix a phase/todo in a landed plan, or add/delete/reorder one | `ch_edit_mission_plan` |
 | Pause/resume/kill a running plan, or approve the review gate | `ch_control_mission_plan` |
-| Find, read or confirm a mission attachment | `ch_search_attachments`, then `ch_read_attachment` |
+| Confirm a file you just attached | `ch_read_attachment` with the `doc_id` its attach result returned |
+| Find and read a mission attachment later | `ch_search_attachments`, then `ch_read_attachment` |
 | Read a Weaver plan's resources, or build a todo's context bundle | `ch_get_mission_resources` |
 | Start dev on a mission (branch + index) | `/contexthub:mission-dev` |
 | Import a GitHub repo | `/contexthub:import` |
@@ -74,14 +75,15 @@ When unsure of a content type or what's available, query live (`ch_list_context_
 - `ch_presign_attachment` -> run the returned curl -> pass the `upload_id` in `attachments` of
   `ch_create_mission` or to `ch_attach_file`, never both -> check the response: no `error`, and
   `status: "registered"` on every `attachment_results` entry (`registered: true` from
-  `ch_attach_file`) -> read every text or PDF file back with `ch_read_attachment`; an image
-  has no text to read
+  `ch_attach_file`) -> confirm every text or PDF file with
+  `ch_read_attachment(doc_id=<doc_id from that result>, level="l0")`: the returned `title` is
+  the file name; an image has a null `doc_id` and no text to read
 - On an `error` or a failed entry, stop and report the file; do not start research. Full
   recipe: `/contexthub:context`, Attach files to a mission.
-- Find and read one: `ch_search_attachments(query=...)` -> take the `doc_id` of a hit (a hit
+- `ch_search_attachments(query=...)` finds a file later, across every attachment of the
+  project; it does not confirm a file you just attached -> take the `doc_id` of a hit (a hit
   is one section; its `title` is a heading, not the file name) ->
   `ch_read_attachment(doc_id=..., level="l0")` -> the returned `title` is the file name.
-  Both work per project, not per mission.
 
 **Weaver plan (structured phases/todos, not raw docs):**
 - `ch_get_mission_plan` -- READ the plan. Note the `revision` and pass it back as `expected_revision`.

@@ -204,8 +204,9 @@ Still do steps 1--4 first: connect, research, and review the codebase enough to 
    - Check the response before anything else: no `error`, and every `attachment_results` entry
      shows `status: "registered"`. On `error: "ATTACHMENT_REGISTRATION_FAILED"` the mission exists
      but the pipeline is not dispatched; stop, report the file by name and re-attach it to that
-     mission. Then read each text or PDF file back as the recipe says (an image has no text to
-     read). Never let research run without its attachments.
+     mission; no MCP tool starts it afterwards, the user does from its dashboard page (the
+     recipe says how a mission starts). Then confirm each text or PDF file by the `doc_id` its entry returned, as the
+     recipe says (an image has no text to read). Never let research run without its attachments.
 
 2. **Write the description for the readiness gate, because it IS the brief.** AgentCore receives `"# {title}\n\n{description}"` and nothing else -- invest everything here: the problem, the desired outcome, the constraints, the relevant repos and areas of the codebase, and the OCXP findings and references from steps 2--4. AgentCore's input-readiness gate needs 4 of 6 checks (goals, title, description, content > 100 chars, impl-plan phases, `docs/implementation-plan.md`), so **always pass `goals` and a description well over 100 characters** -- that clears the gate at 4/6 on its own. A bare title plus one line scores 3/6 and generation stops.
 
