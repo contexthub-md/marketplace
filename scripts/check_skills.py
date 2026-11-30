@@ -95,6 +95,14 @@ START = (
     "`ch_create_mission`. That is the only start an MCP tool performs: a mission that exists "
     "and has not started is started by the user from its dashboard page"
 )
+# What `ch_create_mission` does when `pipeline_mode` is left out: Brain missions/service.py,
+# `mode = "plan" if project_id else "open"`. With a project the create call starts research,
+# so register-only is `pipeline_mode="open"` passed explicitly. The recipe carries the line
+# verbatim, and it is the only sentence that may state a default for the mode.
+MODE_DEFAULT = (
+    "a `ch_create_mission` call that leaves `pipeline_mode` out defaults to `\"plan\"` when a "
+    "project is set, passed or from the session, and to `\"open\"` only with no project"
+)
 ATTACH_TOOLS = ("ch_presign_attachment", "ch_attach_file")
 READ_TOOLS = ("ch_read_attachment", "ch_search_attachments")
 
@@ -119,6 +127,13 @@ COMMENT_RE = re.compile(r"^\s*#(.*)$", re.M)
 COMMENT_KEY_RE = re.compile(rf"\b({NAME}):|[{{,] ?({NAME})(?=[,}}])")
 SENTENCE_RE = re.compile(r"(?<=[.;:|]) ")
 NEGATION_RE = re.compile(r"\b(not|never|no)\b", re.I)
+# A default stated for the pipeline mode: "default" next to `pipeline_mode` or a mode value.
+MODE = r"(?:pipeline_mode|[`\"](?:open|plan|process)[`\"])"
+MODE_DEFAULT_RE = re.compile(
+    rf"{MODE}[^.;:|]{{0,40}}\bdefault|\bdefault[^.;:|]{{0,40}}{MODE}", re.I
+)
+# A call written with `...` in place of arguments is not a full example.
+ELIDED_RE = re.compile(r"(?:^|,)\s*\.\.\.\s*(?:,|$)")
 MANIFESTS = (".claude-plugin/marketplace.json", "contexthub/.claude-plugin/marketplace.json")
 
 
@@ -252,6 +267,9 @@ def check() -> list[str]:
             for tool in ("ch_write_context", "ch_get_mission_resources"):
                 if tool in sentence:
                     errors.append(f"{rel}: {tool} is not an attachment tool: {sentence[:80]}")
+        for sentence in SENTENCE_RE.split(flat(text)):
+            if MODE_DEFAULT_RE.search(sentence) and MODE_DEFAULT not in sentence:
+                errors.append(f"{rel}: states a pipeline_mode default Brain lacks: {sentence[:80]}")
         for block in re.split(r"\n\s*\n", text):
             # A block is held to the response tools it names; one that names none but is
             # about attachments is held to all of them. A list item that names a response
@@ -273,6 +291,9 @@ def check() -> list[str]:
             for kwarg in KWARG_RE.findall(args):
                 if name in tools and kwarg not in tools[name]:
                     errors.append(f"{rel}: {name} has no parameter '{kwarg}'")
+            spelled = args.strip() and not ELIDED_RE.search(args)
+            if name == "ch_create_mission" and spelled and "pipeline_mode" not in args:
+                errors.append(f"{rel}: ch_create_mission call without pipeline_mode: {args[:60]}")
         if any(t in text for t in ATTACH_TOOLS) and SEQUENCE not in flat(text):
             errors.append(f"{rel}: names an attach tool without the canonical sequence line")
         if "ch_search_attachments" in text and FIND_LATER not in flat(text):
@@ -286,6 +307,8 @@ def check() -> list[str]:
     recipe = texts[RECIPE_FILE]
     if START not in flat(recipe):
         errors.append(f"{RECIPE_FILE}: the recipe does not carry the mission start line")
+    if MODE_DEFAULT not in flat(recipe):
+        errors.append(f"{RECIPE_FILE}: the recipe does not carry the pipeline_mode default line")
     for needle in (*ATTACH_TOOLS, *READ_TOOLS, "content_base64", "upload_id", "doc_id"):
         if needle not in recipe:
             errors.append(f"{RECIPE_FILE}: the recipe does not mention {needle}")
