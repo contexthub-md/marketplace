@@ -86,6 +86,7 @@ COMMENT_RE = re.compile(r"^\s*#(.*)$", re.M)
 COMMENT_KEY_RE = re.compile(rf"\b({NAME}):|[{{,] ?({NAME})(?=[,}}])")
 SENTENCE_RE = re.compile(r"(?<=[.;:|]) ")
 NEGATION_RE = re.compile(r"\b(not|never|no)\b", re.I)
+MANIFESTS = (".claude-plugin/marketplace.json", "contexthub/.claude-plugin/marketplace.json")
 
 
 def functions(path: Path) -> dict[str, ast.AST]:
@@ -220,7 +221,7 @@ def check() -> list[str]:
             errors.append(f"contexthub/agents/researcher.md: does not name {tool}")
 
     plugin = json.loads((ROOT / "contexthub/.claude-plugin/plugin.json").read_text())["version"]
-    for manifest in (".claude-plugin/marketplace.json",):
+    for manifest in MANIFESTS:
         listed = json.loads((ROOT / manifest).read_text())
         if [p["version"] for p in listed["plugins"] if p["name"] == "contexthub"] != [plugin]:
             errors.append(f"{manifest}: version differs from plugin.json {plugin}")
