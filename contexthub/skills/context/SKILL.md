@@ -44,6 +44,8 @@ the file name; an image has a null `doc_id` and no text to read
    the curl, then `ch_attach_file(filename, mime_type, mission_id=<mission>, upload_id=...)`.
    A mission still in draft also takes the same entries through
    `ch_update_mission(mission_id=<mission>, attachments=[...])`.
+   The agents are handed the mission's files when a run is dispatched, so a file attached
+   while the mission is running is handed to them only on the next dispatch.
 4. **One finalize per upload.** An `upload_id` goes into `attachments` of one create or update
    call OR into `ch_attach_file`, never two of them, and only once.
 5. **Check the response before anything else.** The fields to read:
