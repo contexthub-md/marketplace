@@ -45,7 +45,7 @@ no text to read
    `ch_update_mission(mission_id=<mission>, attachments=[...])`.
 4. **One finalize per upload.** An `upload_id` goes into `attachments` of one create or update
    call OR into `ch_attach_file`, never two of them, and only once.
-5. **Check the response before any research starts.** The fields to read:
+5. **Check the response before anything else.** The fields to read:
    - `ch_create_mission` and `ch_update_mission` return `attachment_results`, one
      `{attachment_id, filename, status, version_id, error}` per file. Every entry must show
      `status: "registered"`.
@@ -62,6 +62,11 @@ no text to read
      file is not attached: STOP and report it with its `message`.
    A mission that runs without its attachments researches the wrong thing, so never go on
    past a failed entry.
+   What this check gates depends on `pipeline_mode`. With `"open"` nothing runs until you
+   start it, so steps 5 and 6 come before any research. With `"plan"` or `"process"` the
+   pipeline starts inside `ch_create_mission`: Brain itself refuses to start it on a failed
+   registration or an unreadable file (the two errors above), and step 6 then confirms the
+   files while the run is already going. It does not hold the run back.
 6. **Confirm every text or PDF file by reading it.** No attach response returns the doc_id
    the reader needs, so the proof is a search and a read, one file at a time:
    `ch_search_attachments(query=...)` -> take the `doc_id` of a hit (a hit is one section;
