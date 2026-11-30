@@ -67,7 +67,7 @@ Net assessment + the meta-lesson (process learning) from the run.
 
 ### 5. Forward-looking hook (memory integration)
 
-Note at the end of the file (or to the user) that this reflection is currently file-based. Once the memory system's write-back loop lands, reflections should also persist via `ch_record_decision` (or a future `ch_record_feedback`) so they become queryable memory and get injected into future runs — closing the loop instead of sitting in a folder.
+Note at the end of the file (or to the user) that this reflection is currently file-based. Once the memory system's write-back loop lands, reflections should also persist via `ch_record_decision` so they become queryable memory and get injected into future runs — closing the loop instead of sitting in a folder.
 
 ## Quick reference
 

@@ -93,7 +93,7 @@ If no query was provided, tell the user the branch is ready:
 > "Branch `<branch>` is indexed and ready. You can now use any OCXP tool with branch context. Try:
 > - `ch_ocxp_grep(pattern='...', branch='<branch>')` for text search
 > - `ch_ocxp_search(query='...', branch='<branch>')` for semantic search
-> - `ch_ocxp_file_read(path='...', branch='<branch>')` to read branch files"
+> - `ch_ocxp_file_read(file_path='...', branch='<branch>')` to read branch files"
 
 ### 7. Follow-up Exploration
 
