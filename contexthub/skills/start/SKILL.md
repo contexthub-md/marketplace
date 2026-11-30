@@ -30,12 +30,15 @@ ContextHub is your project memory + code-intelligence layer: ~73 `ch_*` MCP tool
 | Record an architectural choice as a proposed ADR (a human accepts it) | `/contexthub:adr-capture` |
 | Fix ADR anchors after moving, renaming or deleting governed code | `/contexthub:adr-anchors` |
 | Flag an issue/bug/finding to track | `ch_create_memo` |
-| Attach/save a document to a mission or project | `/contexthub:context` (`ch_write_context`) |
+| Attach a file a mission's agents must read | `/contexthub:context`, Attach files to a mission |
+| Save a note or document in mission or project docs | `/contexthub:context` (`ch_write_context`) |
 | Create / update / track a mission | `/contexthub:mission` |
 | Read a mission's phases/todos (the Weaver plan) | `ch_get_mission_plan` |
 | Fix a phase/todo in a landed plan, or add/delete/reorder one | `ch_edit_mission_plan` |
 | Pause/resume/kill a running plan, or approve the review gate | `ch_control_mission_plan` |
-| List/read a mission's attached resources, or build a todo's context bundle | `ch_get_mission_resources` |
+| Check a mission's attachments are readable | `ch_get_mission` (`attachments`) |
+| Read or search a mission attachment | `ch_read_attachment`, `ch_search_attachments` |
+| Read a Weaver plan's resources, or build a todo's context bundle | `ch_get_mission_resources` |
 | Start dev on a mission (branch + index) | `/contexthub:mission-dev` |
 | Import a GitHub repo | `/contexthub:import` |
 | Write a runbook / deployment guide / SOP | `/contexthub:sop` or `/contexthub:sop-writer` |
@@ -63,7 +66,16 @@ When unsure of a content type or what's available, query live (`ch_list_context_
 **Writing things down (3 that sound alike):**
 - `ch_record_decision` -- a durable session DECISION or note you'll want to recall later. Architectural decisions with lasting effect go to ADRs instead (`/contexthub:adr-capture`, proposed only; a human accepts).
 - `ch_create_memo` -- a trackable ISSUE/finding/alert (has status, gets resolved).
-- `ch_write_context` -- a DOCUMENT (mission/project doc). Never use a memo as a doc; never raw-S3.
+- `ch_write_context` -- a NOTE or DOCUMENT in mission/project docs. Never use a memo as a doc;
+  never raw-S3. The research agents are not given these as input files.
+
+**Files a mission's agents must read (attachments, not notes):**
+- `ch_presign_attachment` -> run the returned curl -> pass the `upload_id` in `attachments` of
+  `ch_create_mission` or to `ch_attach_file`, never both -> every `attachment_results` entry
+  shows `readable: true`
+- If any entry is not readable, stop and report it; do not start research. Full recipe:
+  `/contexthub:context`, Attach files to a mission.
+- `ch_read_attachment(doc_id=...)` / `ch_search_attachments(query=...)` -- read and search them.
 
 **Weaver plan (structured phases/todos, not raw docs):**
 - `ch_get_mission_plan` -- READ the plan. Note the `revision` and pass it back as `expected_revision`.
@@ -72,8 +84,9 @@ When unsure of a content type or what's available, query live (`ch_list_context_
   structure. Gating fields (`goal`, `dod_gate`, `completion`, a todo's `repo_id`) ARE editable.
 - `ch_control_mission_plan` -- RUN control: pause/resume/kill, approve/reject the review gate, batch
   phase/todo status updates.
-- `ch_get_mission_resources` -- a mission's attached resources: list, read one, or assemble a todo's
-  context bundle (`token_budget`).
+- `ch_get_mission_resources` -- the resources a plan's specs point at: list, read one, or assemble
+  a todo's context bundle (`token_budget`). It scans mission scope only; for uploaded files use
+  `ch_get_mission`.
 
 **Show vs get:**
 - `ch_show_*` -- renders a zero-token UI panel (user wants to SEE it).
@@ -91,6 +104,6 @@ When unsure of a content type or what's available, query live (`ch_list_context_
 
 ```
 /contexthub:start                      # show me the map
-/contexthub:start how do I attach a doc to a mission
+/contexthub:start how do I attach a file to a mission
 /contexthub:start search code vs search docs vs search memory
 ```

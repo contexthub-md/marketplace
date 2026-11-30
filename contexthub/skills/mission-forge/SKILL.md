@@ -138,6 +138,10 @@ Returns `{mission_id, doc_paths, plan_version, phase_count, todo_count}`. Report
 
 This lands the mission at status `execute` with the Weaver plan marked `ready` -- it is settled and ready to run. It does NOT trigger AgentCore generation: because you authored the plan, there is nothing to "process." Point the team straight at execution (step 9).
 
+`docs=[]` are mission documents, not agent inputs. A file an agent must read as an input goes in
+`attachments`: see `/contexthub:context`, Attach files to a mission, and check `attachment_results`
+for `readable: true` on every file before execution starts.
+
 **Then read the plan back -- always.** Call `ch_get_mission_plan(mission_id, detail="full")` (or per
 phase to keep it small) and check phase/todo counts, every phase's `blocked_by`, and that the specs
 still say what you wrote. Silent drops are invisible in the create response.
@@ -181,6 +185,12 @@ Still do steps 1--4 first: connect, research, and review the codebase enough to 
    - `pipeline_mode="process"` continues straight into weaver-plan generation with no approve step. Use when you do not want a human gate mid-flight.
    - `pipeline_mode="open"` (the default) only registers the mission -- no AgentCore call, no analysis. Do not use it here.
    - `project_id` is REQUIRED for `plan`/`process`; the tool rejects up front rather than stranding the mission at intake.
+   - Source files the research must use (md, json, text, images, PDFs) go in `attachments` on this
+     same call, following `/contexthub:context`, Attach files to a mission. They are the only
+     files the research agents are given; a note written with `ch_write_context` is not.
+   - Check `attachment_results` in the response before anything else: every file must show
+     `readable: true`. If one does not, the pipeline is not dispatched; stop, report the file by
+     name and re-attach it. Never let research run without its attachments.
 
 2. **Write the description for the readiness gate, because it IS the brief.** AgentCore receives `"# {title}\n\n{description}"` and nothing else -- invest everything here: the problem, the desired outcome, the constraints, the relevant repos and areas of the codebase, and the OCXP findings and references from steps 2--4. AgentCore's input-readiness gate needs 4 of 6 checks (goals, title, description, content > 100 chars, impl-plan phases, `docs/implementation-plan.md`), so **always pass `goals` and a description well over 100 characters** -- that clears the gate at 4/6 on its own. A bare title plus one line scores 3/6 and generation stops.
 

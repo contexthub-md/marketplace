@@ -187,10 +187,18 @@ Indexing runs in the background; check it with `ch_get_index_status(job_id)`.
 ```
 /contexthub:mission                                       # list / create / update missions
 ch_create_mission(title="...", project_id="<uuid>", priority="high")   # create
+/contexthub:context                                       # attach files the agents must read
 ch_connect_session(project_id="<uuid>", mission_id="<uuid>")           # link an existing mission to your session
 /contexthub:mission-dev <mission-id>                      # start dev: checkout mission branch + index it
 ```
 Creating a mission auto-creates `mission/<id>` branches on the project's code repos for isolated work.
+
+Files the mission's research agents must read (md, json, text, images, PDFs) are attachments:
+`ch_presign_attachment` -> run the returned curl -> pass the `upload_id` in `attachments` of
+`ch_create_mission` or to `ch_attach_file`, never both -> every `attachment_results` entry
+shows `readable: true`. If one does not, stop and fix it before any research runs. Small text
+files can go inline as `content_base64`. Full recipe: `/contexthub:context`, Attach files to a
+mission. Any client reads them back with `ch_read_attachment(doc_id=...)`.
 
 ### Base commands worth knowing
 
@@ -204,7 +212,8 @@ Creating a mission auto-creates `mission/<id>` branches on the project's code re
 | Recall a past decision | -- | `ch_search_memory` |
 | Save a session decision | -- | `ch_record_decision` |
 | Follow / propose architecture decisions | `/contexthub:adr-follow`, `/contexthub:adr-capture`, `/contexthub:adr-author` | `ch_list_adrs`, `ch_create_adr` |
-| Attach a doc to a mission/project | `/contexthub:context` | `ch_write_context` |
+| Attach files for a mission's agents | `/contexthub:context` | `ch_presign_attachment`, `ch_attach_file` |
+| Save a note or doc in mission/project docs | `/contexthub:context` | `ch_write_context` |
 | Search our docs / libraries / web | `/contexthub:kb`, `/contexthub:research` | `ch_discover_context` |
 | Resume previous work | `/contexthub:resume` | `ch_list_sessions`, `ch_get_session_messages` |
 

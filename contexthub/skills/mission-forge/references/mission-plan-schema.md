@@ -237,6 +237,15 @@ The brief AgentCore researches is `"# {title}\n\n{description}"` -- nothing else
 Poll `ch_get_mission(mission_id)` for `status` and `weaver_plan_status`:
 `generating -> gathering -> structuring -> storing -> ready | failed`.
 
+## Attachments are the only files the research agents read
+
+`attachments` (on either path) takes `{filename, mime_type, content_base64}` or
+`{filename, mime_type, upload_id}` entries. The recipe lives in one place:
+`/contexthub:context`, Attach files to a mission. The response carries `attachment_results`, one
+`{filename, doc_id, scope, readable, status}` per file. Any file with `readable: false` or
+`status: "error"` blocks dispatch of `plan` / `process`: stop and report it, do not research
+without it. `docs` (Path A) and notes written with `ch_write_context` are not given to the agents.
+
 ## Clear the input-readiness gate or generation stops
 
 `agentcore/src/flows/weaver/input_readiness.py` scores six checks and needs **>= 0.60 (4 of 6)**:
