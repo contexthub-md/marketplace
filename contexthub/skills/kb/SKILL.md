@@ -70,7 +70,7 @@ This connects "what the docs say" with "how we actually use it" -- the most valu
 
 For more context:
 - `ch_discover_context(query=<follow-up>, include_answer=true)` -- ask follow-up questions
-- `ch_ocxp_file_read(path=<file>)` -- read the actual source code using the documented patterns
+- `ch_ocxp_file_read(file_path=<file>)` -- read the actual source code using the documented patterns
 - `ch_discover_context(provider="tavily", query=<query>)` -- search the web for additional context
 
 ## Common Knowledge Base Repos

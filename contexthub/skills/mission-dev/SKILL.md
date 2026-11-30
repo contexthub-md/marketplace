@@ -23,9 +23,14 @@ Given: "$ARGUMENTS" (mission ID, title, or "start" to begin work)
 If a mission ID is provided, use it directly.
 If a title/description is provided, create the mission:
 ```
-ch_create_mission(title="...", description="...", project_id="...", priority="high")
+ch_create_mission(title="...", description="...", project_id="...", priority="high",
+                  pipeline_mode="open")
 ```
-This auto-creates `mission/{mission_id}` branches on all linked repos.
+`pipeline_mode="open"` registers the mission and starts no research run. The create call
+auto-creates `mission/{mission_id}` branches on all linked repos.
+
+Files the mission's agents must read go in `attachments` on that call; the recipe, the response
+check and the read by `doc_id` that confirms them: `/contexthub:context`, Attach files to a mission.
 
 ### 2. Verify Branches Exist
 

@@ -1,0 +1,1228 @@
+{
+ "brain_sha": "feeb2024c984ea03fd53ea1e3c0068363a437abe",
+ "responses": {
+  "ch_attach_file": [
+   "caption_status",
+   "content_id",
+   "doc_id",
+   "error",
+   "index_error",
+   "index_status",
+   "indexed",
+   "kind",
+   "media_type",
+   "message",
+   "mission_id",
+   "project_id",
+   "registered",
+   "scope",
+   "size_bytes",
+   "text_ptr",
+   "upload_id",
+   "version_id"
+  ],
+  "ch_create_mission": [
+   "attachment_id",
+   "attachment_results",
+   "branch_basis",
+   "created",
+   "dashboard_url",
+   "default_step_mode",
+   "defaults_applied",
+   "depth_profile",
+   "dispatch_error",
+   "dispatch_error_code",
+   "dispatch_state",
+   "doc_id",
+   "error",
+   "errors",
+   "filename",
+   "message",
+   "mission",
+   "mission_id",
+   "pipeline_mode",
+   "planned_steps",
+   "priority",
+   "project",
+   "project_id",
+   "quality_tier",
+   "requested_outputs",
+   "status",
+   "title",
+   "version_id"
+  ],
+  "ch_get_mission": [
+   "auto_continue",
+   "branch_basis",
+   "branch_wait",
+   "budget_usd",
+   "content",
+   "created_at",
+   "deadline",
+   "depth_profile",
+   "description",
+   "dispatch_error",
+   "dispatch_error_code",
+   "dispatch_state",
+   "error",
+   "errors",
+   "gate_settlement",
+   "goals",
+   "memo_count",
+   "memo_id",
+   "memos",
+   "message",
+   "mission_id",
+   "notes",
+   "output_gate",
+   "priority",
+   "progress",
+   "project_id",
+   "reason",
+   "release_blocked",
+   "severity",
+   "since",
+   "start_branch",
+   "start_branches",
+   "state",
+   "status",
+   "tags",
+   "title",
+   "updated_at",
+   "weaver_plan_status"
+  ],
+  "ch_presign_attachment": [
+   "curl",
+   "error",
+   "expires_in",
+   "fields",
+   "message",
+   "upload_id",
+   "url"
+  ],
+  "ch_read_attachment": [
+   "content",
+   "doc_id",
+   "error",
+   "level",
+   "message",
+   "section",
+   "sections",
+   "slug",
+   "title"
+  ],
+  "ch_search_attachments": [
+   "doc_id",
+   "error",
+   "hits",
+   "message",
+   "order",
+   "score",
+   "slug",
+   "text",
+   "title"
+  ],
+  "ch_update_mission": [
+   "attachment_id",
+   "attachment_results",
+   "auto_continue",
+   "budget_usd",
+   "clear_budget_usd",
+   "context_sources",
+   "description",
+   "doc_id",
+   "error",
+   "expected_planned_steps_revision",
+   "filename",
+   "message",
+   "mission",
+   "mission_id",
+   "notes",
+   "output_targets",
+   "priority",
+   "progress",
+   "project",
+   "requested_outputs",
+   "start_branch",
+   "start_branches",
+   "status",
+   "tags",
+   "title",
+   "updated",
+   "version_id"
+  ]
+ },
+ "tools": {
+  "ch_activate_branch": [
+   "repo_id",
+   "branch",
+   "reason",
+   "mission_id",
+   "pr_number",
+   "project_id",
+   "workspace",
+   "ctx"
+  ],
+  "ch_add_repo": [
+   "project_id",
+   "repo_id",
+   "branch",
+   "category",
+   "priority",
+   "workspace",
+   "repo_type"
+  ],
+  "ch_attach_file": [
+   "filename",
+   "mime_type",
+   "content_base64",
+   "upload_id",
+   "mission_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_aws_logs_events": [
+   "group",
+   "start",
+   "end",
+   "stream",
+   "filter",
+   "limit",
+   "connection_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_aws_logs_groups": [
+   "connection_id",
+   "prefix",
+   "project_id",
+   "workspace"
+  ],
+  "ch_aws_logs_query": [
+   "groups",
+   "query",
+   "start",
+   "end",
+   "limit",
+   "connection_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_aws_logs_results": [
+   "query_id",
+   "connection_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_aws_metrics_get": [
+   "namespace",
+   "metric",
+   "start",
+   "end",
+   "dims",
+   "stat",
+   "period",
+   "unit",
+   "connection_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_aws_targets": [
+   "project_id",
+   "workspace"
+  ],
+  "ch_aws_xray_trace": [
+   "trace_id",
+   "connection_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_check": [
+   "names",
+   "project_id",
+   "workspace",
+   "detail"
+  ],
+  "ch_check_findings_resolved": [
+   "finding_ids",
+   "project",
+   "branch",
+   "include_newly_introduced",
+   "include_next_task",
+   "completed_task_id"
+  ],
+  "ch_close_session": [
+   "session_id",
+   "workspace"
+  ],
+  "ch_connect_session": [
+   "workspace",
+   "project_id",
+   "mission_id",
+   "title"
+  ],
+  "ch_continue_mission": [
+   "mission_id",
+   "outputs",
+   "instructions",
+   "kind",
+   "feedback_memo_ids",
+   "context_sources",
+   "output_targets",
+   "workspace"
+  ],
+  "ch_control_mission_plan": [
+   "mission_id",
+   "action",
+   "phase_id",
+   "todo_id",
+   "reason",
+   "statuses",
+   "reset_statuses",
+   "plan_id",
+   "workspace"
+  ],
+  "ch_create_adr": [
+   "title",
+   "summary",
+   "context",
+   "decisions",
+   "rationale",
+   "project",
+   "request_id",
+   "links",
+   "consequences",
+   "verification",
+   "options",
+   "drivers",
+   "tags",
+   "refs",
+   "kind",
+   "risks",
+   "extra",
+   "mission_id",
+   "round",
+   "claim",
+   "workspace"
+  ],
+  "ch_create_memo": [
+   "source_type",
+   "source_id",
+   "content",
+   "category",
+   "severity",
+   "workspace"
+  ],
+  "ch_create_mission": [
+   "title",
+   "description",
+   "project_id",
+   "priority",
+   "goals",
+   "pipeline_mode",
+   "quality_tier",
+   "depth_profile",
+   "attachments",
+   "context_sources",
+   "requested_outputs",
+   "output_targets",
+   "tags",
+   "steps",
+   "default_step_mode",
+   "start_branch",
+   "start_branches",
+   "auto_sync",
+   "workspace"
+  ],
+  "ch_create_project": [
+   "name",
+   "description",
+   "workspace"
+  ],
+  "ch_create_sop": [
+   "title",
+   "content",
+   "category",
+   "sop_id",
+   "priority",
+   "auto_include",
+   "prompt",
+   "depends_on",
+   "metadata",
+   "project_id",
+   "workspace"
+  ],
+  "ch_create_template": [
+   "name",
+   "description",
+   "files",
+   "workspace"
+  ],
+  "ch_db_diagram": [
+   "database",
+   "project_id",
+   "workspace"
+  ],
+  "ch_db_sample": [
+   "table",
+   "database",
+   "project_id",
+   "limit",
+   "workspace"
+  ],
+  "ch_db_schema": [
+   "database",
+   "project_id",
+   "table",
+   "detail",
+   "workspace"
+  ],
+  "ch_delete_branch_index": [
+   "branch",
+   "project_id",
+   "workspace",
+   "ctx"
+  ],
+  "ch_delete_context": [
+   "content_type",
+   "path",
+   "recursive",
+   "confirm",
+   "workspace"
+  ],
+  "ch_delete_sop": [
+   "sop_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_discover_context": [
+   "query",
+   "project_id",
+   "content_type",
+   "include_answer",
+   "max_results",
+   "workspace",
+   "provider",
+   "context_type",
+   "domain_type",
+   "scope"
+  ],
+  "ch_edit_mission_plan": [
+   "mission_id",
+   "phase_id",
+   "todo_id",
+   "status",
+   "updates",
+   "action",
+   "expected_revision",
+   "plan_id",
+   "workspace"
+  ],
+  "ch_enrich_adrs": [
+   "repo",
+   "branch",
+   "paths",
+   "dry_run",
+   "review",
+   "max_runs",
+   "project",
+   "workspace"
+  ],
+  "ch_generate_mission_plan": [
+   "mission_id",
+   "plan_id",
+   "workspace"
+  ],
+  "ch_get_activity": [
+   "since",
+   "until",
+   "repo",
+   "branch",
+   "mission_id",
+   "detail",
+   "kind",
+   "project_id",
+   "workspace"
+  ],
+  "ch_get_actor_events": [
+   "target",
+   "sub_ref",
+   "actor",
+   "mission_id",
+   "since",
+   "until",
+   "verb",
+   "detail",
+   "limit",
+   "cursor",
+   "workspace"
+  ],
+  "ch_get_adr": [
+   "adr_id",
+   "tier",
+   "version",
+   "markdown",
+   "project",
+   "workspace"
+  ],
+  "ch_get_adr_completeness": [
+   "project",
+   "strict",
+   "workspace",
+   "detail"
+  ],
+  "ch_get_checkpoint": [
+   "checkpoint_id",
+   "mission_id",
+   "workspace"
+  ],
+  "ch_get_compass": [
+   "project_id",
+   "workspace"
+  ],
+  "ch_get_context": [],
+  "ch_get_context_bundle": [
+   "project",
+   "mission",
+   "document_content_type",
+   "document_content_id",
+   "question",
+   "budget",
+   "format"
+  ],
+  "ch_get_design_system": [
+   "system_id",
+   "project_id",
+   "part",
+   "path",
+   "theme",
+   "format",
+   "workspace"
+  ],
+  "ch_get_event_delivery": [
+   "event_id"
+  ],
+  "ch_get_events_overview": [
+   "workspace"
+  ],
+  "ch_get_flow": [
+   "flow_id",
+   "detail",
+   "validate",
+   "project_id",
+   "workspace"
+  ],
+  "ch_get_focus": [],
+  "ch_get_governing": [
+   "path",
+   "repo",
+   "intent",
+   "trial_limit",
+   "trial_offset",
+   "format",
+   "project",
+   "workspace"
+  ],
+  "ch_get_index_readiness": [
+   "mission_id",
+   "refresh",
+   "workspace"
+  ],
+  "ch_get_index_status": [
+   "job_id"
+  ],
+  "ch_get_lessons": [
+   "sources",
+   "query",
+   "top_k"
+  ],
+  "ch_get_memory_context": [
+   "project_id",
+   "mission_id",
+   "include_history",
+   "detail",
+   "workspace"
+  ],
+  "ch_get_mission": [
+   "mission_id",
+   "detail",
+   "workspace"
+  ],
+  "ch_get_mission_plan": [
+   "mission_id",
+   "phase_id",
+   "todo_id",
+   "detail",
+   "version",
+   "plan_id",
+   "workspace"
+  ],
+  "ch_get_mission_resources": [
+   "mission_id",
+   "action",
+   "phase_id",
+   "todo_id",
+   "uri",
+   "section",
+   "token_budget",
+   "plan_id",
+   "workspace"
+  ],
+  "ch_get_mission_telemetry": [
+   "mission_id",
+   "detail",
+   "event_id",
+   "cursor",
+   "limit",
+   "order",
+   "round",
+   "task_id",
+   "role",
+   "tool",
+   "kind",
+   "errors",
+   "workspace"
+  ],
+  "ch_get_mission_trust": [
+   "mission_id",
+   "workspace"
+  ],
+  "ch_get_page_kit": [
+   "system_id",
+   "project_id",
+   "part",
+   "name",
+   "workspace"
+  ],
+  "ch_get_project": [
+   "project_id",
+   "detail",
+   "workspace"
+  ],
+  "ch_get_remediation_plan": [
+   "detail",
+   "project",
+   "task_id",
+   "branch"
+  ],
+  "ch_get_session": [
+   "session_id",
+   "workspace"
+  ],
+  "ch_get_session_messages": [
+   "session_id",
+   "limit",
+   "workspace"
+  ],
+  "ch_get_settings": [
+   "scope",
+   "project_id",
+   "path",
+   "detail",
+   "workspace"
+  ],
+  "ch_get_template": [
+   "template_id",
+   "workspace"
+  ],
+  "ch_import_adrs": [
+   "repo",
+   "branch",
+   "paths",
+   "dry_run",
+   "project",
+   "workspace"
+  ],
+  "ch_import_repo": [
+   "github_url",
+   "project_name",
+   "branch",
+   "auto_index",
+   "index_docs",
+   "workspace",
+   "repo_type",
+   "ctx"
+  ],
+  "ch_list_adrs": [
+   "project",
+   "governs",
+   "mission_id",
+   "focus",
+   "status",
+   "tier",
+   "mission_paths",
+   "limit",
+   "max_bytes",
+   "offset",
+   "workspace"
+  ],
+  "ch_list_branch_activations": [
+   "repo_id",
+   "branch",
+   "state",
+   "limit",
+   "detail",
+   "project_id",
+   "workspace",
+   "ctx"
+  ],
+  "ch_list_branch_indexes": [
+   "project_id",
+   "workspace",
+   "ctx"
+  ],
+  "ch_list_checkpoints": [
+   "mission_id",
+   "workspace"
+  ],
+  "ch_list_context": [
+   "content_type",
+   "path",
+   "recursive",
+   "project_id",
+   "limit",
+   "workspace"
+  ],
+  "ch_list_context_types": [
+   "workspace"
+  ],
+  "ch_list_databases": [
+   "project_id",
+   "workspace"
+  ],
+  "ch_list_design_systems": [
+   "project_id",
+   "workspace"
+  ],
+  "ch_list_event_destinations": [],
+  "ch_list_flows": [
+   "status",
+   "project_id",
+   "workspace"
+  ],
+  "ch_list_memos": [
+   "status",
+   "source_type",
+   "source_id",
+   "severity",
+   "limit",
+   "workspace",
+   "project_id",
+   "include_empty"
+  ],
+  "ch_list_mission_docs": [
+   "mission_id",
+   "folder",
+   "workspace"
+  ],
+  "ch_list_mission_inputs": [
+   "project_id",
+   "workspace"
+  ],
+  "ch_list_mission_outputs": [
+   "project_id",
+   "mission_type",
+   "workspace"
+  ],
+  "ch_list_mission_steps": [
+   "mission_id",
+   "workspace"
+  ],
+  "ch_list_mission_tags": [
+   "workspace"
+  ],
+  "ch_list_missions": [
+   "project_id",
+   "status",
+   "limit",
+   "workspace"
+  ],
+  "ch_list_projects": [
+   "workspace",
+   "limit"
+  ],
+  "ch_list_sessions": [
+   "project_id",
+   "mission_id",
+   "limit",
+   "workspace"
+  ],
+  "ch_list_sops": [
+   "project_id",
+   "workspace"
+  ],
+  "ch_list_templates": [
+   "template_type",
+   "category",
+   "workspace"
+  ],
+  "ch_list_workspaces": [],
+  "ch_log_outcome": [
+   "kind",
+   "summary",
+   "details",
+   "session_id"
+  ],
+  "ch_manage_mission_steps": [
+   "mission_id",
+   "action",
+   "step_id",
+   "spec",
+   "mode",
+   "position",
+   "step_ids",
+   "expected_revision",
+   "purge",
+   "workspace"
+  ],
+  "ch_memo_doc_review": [
+   "mission_id",
+   "document_path",
+   "marks",
+   "source",
+   "version",
+   "confirm_stale_version",
+   "workspace"
+  ],
+  "ch_next_remediation_task": [
+   "project",
+   "after_task_id",
+   "exclude_task_ids",
+   "branch"
+  ],
+  "ch_obsidian": [
+   "command",
+   "path",
+   "query",
+   "workspace"
+  ],
+  "ch_ocxp_analyze": [
+   "categories",
+   "detail",
+   "branch",
+   "project",
+   "path_filter"
+  ],
+  "ch_ocxp_analyze_findings": [
+   "page",
+   "page_size",
+   "sort_by",
+   "severity_filter",
+   "branch",
+   "project",
+   "include_dismissed"
+  ],
+  "ch_ocxp_audit": [
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_communities": [
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_constraints": [
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_dependency_graph": [
+   "scope",
+   "depth",
+   "group_by",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_diff": [
+   "base",
+   "target",
+   "detail",
+   "output_mode",
+   "group",
+   "include",
+   "review_intent",
+   "cursor",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_entity": [
+   "entity_id",
+   "detail",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_file_exists": [
+   "file_path",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_file_read": [
+   "file_path",
+   "start_line",
+   "end_line",
+   "branch",
+   "project",
+   "repo"
+  ],
+  "ch_ocxp_find_file": [
+   "name",
+   "pattern",
+   "branch",
+   "project",
+   "limit",
+   "cursor",
+   "detail"
+  ],
+  "ch_ocxp_gap_analysis": [
+   "mission",
+   "path_filter",
+   "max_gaps",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_glossary": [
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_grep": [
+   "pattern",
+   "path",
+   "is_regex",
+   "max_results",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_health": [
+   "project",
+   "detail"
+  ],
+  "ch_ocxp_infra": [
+   "view",
+   "format",
+   "filter",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_orphan_scan": [
+   "scope",
+   "categories",
+   "limit",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_plan": [
+   "task",
+   "project"
+  ],
+  "ch_ocxp_query": [
+   "query",
+   "detail",
+   "max_results",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_references": [
+   "entity_id",
+   "limit",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_roadmap": [
+   "detail",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_route": [
+   "task",
+   "project",
+   "branch",
+   "mode"
+  ],
+  "ch_ocxp_score_history": [
+   "limit",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_search": [
+   "query",
+   "detail",
+   "limit",
+   "branch",
+   "project",
+   "include_relations"
+  ],
+  "ch_ocxp_standards_check": [
+   "checks",
+   "scope",
+   "limit",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_topology": [
+   "service",
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_warmup": [
+   "branch",
+   "project"
+  ],
+  "ch_ocxp_zoom": [
+   "uri",
+   "branch",
+   "project"
+  ],
+  "ch_presign_attachment": [
+   "filename",
+   "mime_type",
+   "size_bytes",
+   "mission_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_read_attachment": [
+   "doc_id",
+   "level",
+   "section",
+   "workspace",
+   "project"
+  ],
+  "ch_read_context": [
+   "content_type",
+   "path",
+   "detail",
+   "workspace"
+  ],
+  "ch_read_document": [
+   "path",
+   "document_id",
+   "detail",
+   "workspace",
+   "project"
+  ],
+  "ch_read_sop": [
+   "sop_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_reconcile_mission_tasks": [
+   "mission_id",
+   "workspace"
+  ],
+  "ch_record_decision": [
+   "content",
+   "decision_type",
+   "mission_id",
+   "workspace"
+  ],
+  "ch_release_branch": [
+   "repo_id",
+   "branch",
+   "project_id",
+   "workspace",
+   "ctx"
+  ],
+  "ch_reload_index": [],
+  "ch_remove_repo": [
+   "project_id",
+   "repo_id",
+   "workspace"
+  ],
+  "ch_resolve_memo": [
+   "memo_id",
+   "action"
+  ],
+  "ch_search": [
+   "query",
+   "project_id",
+   "max_results",
+   "rerank",
+   "workspace",
+   "mission_id",
+   "limit"
+  ],
+  "ch_search_attachments": [
+   "query",
+   "mission_id",
+   "workspace",
+   "project"
+  ],
+  "ch_search_memory": [
+   "query",
+   "sources",
+   "project_id",
+   "limit",
+   "workspace"
+  ],
+  "ch_send_to_dot": [
+   "message",
+   "request_id",
+   "destination_id",
+   "project_id",
+   "mission_id"
+  ],
+  "ch_set_context": [
+   "workspace",
+   "project_id",
+   "mission_id",
+   "repos"
+  ],
+  "ch_set_default_branch": [
+   "project_id",
+   "repo_id",
+   "branch",
+   "reset",
+   "workspace"
+  ],
+  "ch_set_focus": [
+   "project_id",
+   "mission_id",
+   "document_content_type",
+   "document_content_id",
+   "document_title"
+  ],
+  "ch_set_project": [
+   "project_id"
+  ],
+  "ch_set_workspace": [
+   "workspace"
+  ],
+  "ch_show_adr": [
+   "adr_id",
+   "ctx"
+  ],
+  "ch_show_adrs": [
+   "project_id",
+   "governs",
+   "mission_id",
+   "focus",
+   "status",
+   "ctx"
+  ],
+  "ch_show_document": [
+   "path",
+   "document_id",
+   "detail",
+   "ctx"
+  ],
+  "ch_show_mission": [
+   "mission_id",
+   "detail",
+   "ctx"
+  ],
+  "ch_show_missions": [
+   "project_id",
+   "status",
+   "ctx"
+  ],
+  "ch_show_project": [
+   "project_id",
+   "detail",
+   "ctx"
+  ],
+  "ch_show_session": [
+   "ctx"
+  ],
+  "ch_star_flow": [
+   "title",
+   "entry_anchor",
+   "kind",
+   "slug",
+   "expansion",
+   "tags",
+   "auto_include",
+   "project_id",
+   "workspace"
+  ],
+  "ch_start_research_check": [
+   "mission_id",
+   "workspace"
+  ],
+  "ch_trigger_index": [
+   "project_id",
+   "mode",
+   "branch",
+   "force",
+   "wait",
+   "wait_timeout_s",
+   "workspace",
+   "detail",
+   "mcp_ctx"
+  ],
+  "ch_unstar_flow": [
+   "flow_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_update_adr": [
+   "adr_id",
+   "action",
+   "expected_rev",
+   "changes",
+   "clause_id",
+   "clause",
+   "links",
+   "request_id",
+   "mission_id",
+   "comment",
+   "link_type",
+   "target",
+   "text",
+   "ref",
+   "next_review_on",
+   "text_hash",
+   "evidence",
+   "conflicts_checked",
+   "sensitivity",
+   "project",
+   "workspace"
+  ],
+  "ch_update_flow": [
+   "flow_id",
+   "ops",
+   "expected_version",
+   "project_id",
+   "workspace"
+  ],
+  "ch_update_mission": [
+   "mission_id",
+   "status",
+   "progress",
+   "priority",
+   "notes",
+   "title",
+   "description",
+   "attachments",
+   "requested_outputs",
+   "output_targets",
+   "context_sources",
+   "tags",
+   "auto_continue",
+   "budget_usd",
+   "start_branch",
+   "start_branches",
+   "workspace"
+  ],
+  "ch_update_repo": [
+   "project_id",
+   "repo_id",
+   "category",
+   "repo_type",
+   "priority",
+   "prompt",
+   "workspace"
+  ],
+  "ch_write_context": [
+   "content_type",
+   "path",
+   "content",
+   "project_id",
+   "mission_id",
+   "properties",
+   "auto_index",
+   "wait_for_index",
+   "verify_access",
+   "etag",
+   "if_not_exists",
+   "workspace"
+  ]
+ }
+}
