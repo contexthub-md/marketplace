@@ -67,13 +67,15 @@ the file name; an image has a null `doc_id` and no text to read
    - `ch_attach_file` returns `registered: true` and the `doc_id`. An `error` in that
      response (for example `error: "UNREADABLE_ATTACHMENT"`, a text or PDF file with no
      readable text) means the file is not attached; handle it as the failure rule below says.
-- Failure rule, for `ch_attach_file` and for every failed `attachment_results` entry: a failure with
-     `retryable: true` (storage or the reader did not answer) is sent again, the same file, at most
-     twice, with `ch_attach_file` or in `attachments` of `ch_update_mission` with the returned
-     `mission_id`; any other `error` is a verdict on the file: stop and report it by file name and
+- Failure rule, for `ch_attach_file` and for every failed `attachment_results` entry: a failure
+     with `retryable: true` (storage or the reader did not answer) is sent again, the same file, at
+     most twice, by the route it failed on: `ch_attach_file` again for a `ch_attach_file` failure;
+     `attachments` of `ch_update_mission` with the returned `mission_id` for a failed
+     `attachment_results` entry, never `ch_attach_file`, which does not link that upload to the
+     mission; any other `error` is a verdict on the file: stop and report it by file name and
      `error_code`, and never create a second mission. A non-null `unreadable` on a registered file
-     is the reason the reader tools cannot open it; sending it again does not change that, so report
-     the file by name with that reason.
+     is the reason the reader tools cannot open it; sending it again does not change that, so
+     report the file by name with that reason.
    A mission that runs without its attachments researches the wrong thing, so never go on
    past a failed entry.
 6. **Know how the mission starts.** `pipeline_mode="plan"` or `"process"` starts the mission

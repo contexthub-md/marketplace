@@ -108,11 +108,16 @@ START = (
 # verbatim, and every file that shows `attachment_results` names `retryable`.
 RETRY_RULE = (
     "a failure with `retryable: true` (storage or the reader did not answer) is sent again, "
-    "the same file, at most twice, with `ch_attach_file` or in `attachments` of "
-    "`ch_update_mission` with the returned `mission_id`; any other `error` is a verdict on "
-    "the file: stop and report it by file name and `error_code`, and never create a second "
-    "mission"
+    "the same file, at most twice, by the route it failed on: `ch_attach_file` again for a "
+    "`ch_attach_file` failure; `attachments` of `ch_update_mission` with the returned "
+    "`mission_id` for a failed `attachment_results` entry, never `ch_attach_file`, which does "
+    "not link that upload to the mission; any other `error` is a verdict on the file: stop "
+    "and report it by file name and `error_code`, and never create a second mission"
 )
+# The two retry routes stay apart. A project-scope upload sent through ch_attach_file with a
+# mission_id is registered in the project, not linked to the mission (Brain uploads.py), so no
+# file may offer the two tools as interchangeable ways to send a failed entry again.
+ROUTE_BLEED = re.compile(r"`ch_attach_file`\s+or\s+(?:in\s+)?`attachments`")
 
 
 def mode_default(snapshot: dict) -> str:
@@ -363,6 +368,8 @@ def check() -> list[str]:
             text
         ):
             errors.append(f"{rel}: names an attach tool without the canonical failure rule")
+        if ROUTE_BLEED.search(text):
+            errors.append(f"{rel}: offers ch_attach_file or attachments as one retry route")
         if "attachment_results" in text and "retryable" not in text:
             errors.append(f"{rel}: shows attachment_results without the retryable failure rule")
         if "ch_search_attachments" in text and FIND_LATER not in flat(text):
