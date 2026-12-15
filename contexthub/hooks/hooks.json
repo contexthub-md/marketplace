@@ -6,6 +6,11 @@
           {
             "type": "command",
             "command": "printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"ContextHub memory is available. Before substantial work, call ch_get_lessons to load error patterns, skill stats, and prompt effectiveness learned from prior sessions. When something is worth remembering across sessions (a failure and its fix, an approach that worked or did not), call ch_log_outcome so future sessions learn from it.\"}}'"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/adr-branch.sh\"",
+            "timeout": 5
           }
         ]
       }
@@ -56,6 +61,17 @@
             "timeout": 30,
             "async": true,
             "statusMessage": "Worktree concierge: auditing worktrees"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/adr-branch.sh\"",
+            "timeout": 5
           }
         ]
       }
