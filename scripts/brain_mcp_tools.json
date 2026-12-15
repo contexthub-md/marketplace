@@ -1,5 +1,5 @@
 {
- "brain_sha": "6e0826b11b539e615d4ee4486d055786861bb844",
+ "brain_sha": "5e8b021931adc0919d4a3009c1396589a1593011",
  "pipeline_mode_default": [
   "plan",
   "open"
@@ -35,7 +35,6 @@
    "dashboard_url",
    "default_step_mode",
    "defaults_applied",
-   "depth_profile",
    "dispatch_error",
    "dispatch_error_code",
    "dispatch_state",
@@ -45,12 +44,10 @@
    "errors",
    "filename",
    "message",
-   "mission",
    "mission_id",
    "pipeline_mode",
    "planned_steps",
    "priority",
-   "project",
    "project_id",
    "quality_tier",
    "requested_outputs",
@@ -68,7 +65,6 @@
    "content",
    "created_at",
    "deadline",
-   "depth_profile",
    "description",
    "dispatch_error",
    "dispatch_error_code",
@@ -145,13 +141,11 @@
    "expected_planned_steps_revision",
    "filename",
    "message",
-   "mission",
    "mission_id",
    "notes",
    "output_targets",
    "priority",
    "progress",
-   "project",
    "requested_outputs",
    "retryable",
    "start_branch",
@@ -188,12 +182,64 @@
    "workspace",
    "repo_type"
   ],
+  "ch_analyze_mission_trace": [
+   "mission_id",
+   "group_by",
+   "metric",
+   "round",
+   "task_id",
+   "role",
+   "skill",
+   "tool",
+   "limit",
+   "offset",
+   "revision",
+   "workspace"
+  ],
+  "ch_approve_output": [
+   "mission_id",
+   "output_id",
+   "output_version_id",
+   "workspace"
+  ],
   "ch_attach_file": [
    "filename",
    "mime_type",
    "content_base64",
    "upload_id",
    "mission_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_aws_context_ask": [
+   "agent_context_id",
+   "query",
+   "connection_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_aws_context_list": [
+   "connection_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_aws_context_search": [
+   "agent_context_id",
+   "query",
+   "search_type",
+   "max_results",
+   "connection_id",
+   "project_id",
+   "workspace"
+  ],
+  "ch_aws_context_traverse": [
+   "agent_context_id",
+   "node_id",
+   "direction",
+   "max_depth",
+   "edge_types",
+   "max_results",
+   "connection_id",
    "project_id",
    "workspace"
   ],
@@ -271,6 +317,21 @@
    "session_id",
    "workspace"
   ],
+  "ch_compare_mission_context": [
+   "mission_id",
+   "before",
+   "before_ts",
+   "after",
+   "after_ts",
+   "offset",
+   "limit",
+   "workspace"
+  ],
+  "ch_confirm_given_claims": [
+   "mission_id",
+   "claim_ids",
+   "workspace"
+  ],
   "ch_connect_session": [
    "workspace",
    "project_id",
@@ -321,6 +382,19 @@
    "claim",
    "workspace"
   ],
+  "ch_create_design": [
+   "mode",
+   "title",
+   "project_id",
+   "workspace",
+   "mission_id",
+   "brief",
+   "entry_html",
+   "assets",
+   "request_id",
+   "system_id",
+   "notes"
+  ],
   "ch_create_memo": [
    "source_type",
    "source_id",
@@ -337,7 +411,6 @@
    "goals",
    "pipeline_mode",
    "quality_tier",
-   "depth_profile",
    "attachments",
    "context_sources",
    "requested_outputs",
@@ -506,6 +579,16 @@
    "budget",
    "format"
   ],
+  "ch_get_design": [
+   "design_id",
+   "revision_id",
+   "project_id",
+   "workspace",
+   "file_path",
+   "byte_offset",
+   "byte_limit",
+   "revision"
+  ],
   "ch_get_design_system": [
    "system_id",
    "project_id",
@@ -536,6 +619,7 @@
    "trial_limit",
    "trial_offset",
    "format",
+   "branch",
    "project",
    "workspace"
   ],
@@ -597,7 +681,8 @@
    "tool",
    "kind",
    "errors",
-   "workspace"
+   "workspace",
+   "skill"
   ],
   "ch_get_mission_trust": [
    "mission_id",
@@ -670,6 +755,7 @@
    "limit",
    "max_bytes",
    "offset",
+   "branch",
    "workspace"
   ],
   "ch_list_branch_activations": [
@@ -709,6 +795,12 @@
   "ch_list_design_systems": [
    "project_id",
    "workspace"
+  ],
+  "ch_list_designs": [
+   "project_id",
+   "workspace",
+   "limit",
+   "cursor"
   ],
   "ch_list_event_destinations": [],
   "ch_list_flows": [
@@ -1014,6 +1106,16 @@
    "workspace",
    "project"
   ],
+  "ch_read_mission_trace": [
+   "mission_id",
+   "event_id",
+   "hook_ts",
+   "part",
+   "block",
+   "offset",
+   "page_size",
+   "workspace"
+  ],
   "ch_read_sop": [
    "sop_id",
    "project_id",
@@ -1042,9 +1144,35 @@
    "repo_id",
    "workspace"
   ],
+  "ch_research_again": [
+   "mission_id",
+   "gap_ids",
+   "note",
+   "attachment_ids",
+   "workspace"
+  ],
   "ch_resolve_memo": [
    "memo_id",
-   "action"
+   "action",
+   "text",
+   "replacement"
+  ],
+  "ch_review_facts": [
+   "mission_id",
+   "action",
+   "fact_ids",
+   "note",
+   "workspace"
+  ],
+  "ch_revise_design": [
+   "design_id",
+   "entry_html",
+   "base_revision_id",
+   "assets",
+   "system_id",
+   "project_id",
+   "workspace",
+   "expected_revision"
   ],
   "ch_search": [
    "query",
@@ -1099,6 +1227,11 @@
    "project_id"
   ],
   "ch_set_workspace": [
+   "workspace"
+  ],
+  "ch_settle_output_gate": [
+   "mission_id",
+   "items",
    "workspace"
   ],
   "ch_show_adr": [
@@ -1188,6 +1321,8 @@
    "evidence",
    "conflicts_checked",
    "sensitivity",
+   "repo",
+   "branch",
    "project",
    "workspace"
   ],

@@ -33,14 +33,14 @@
         "hooks": [
           {
             "type": "mcp_tool",
-            "server": "contexthub",
+            "server": "plugin:contexthub:contexthub",
             "tool": "ch_log_outcome",
             "input": {
               "kind": "error",
               "summary": "Tool ${tool_name} failed",
               "details": {
                 "category": "${tool_name}",
-                "root_cause": "${tool_response}"
+                "root_cause": "${error}"
               }
             }
           }

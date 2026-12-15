@@ -28,7 +28,7 @@ lazy-loaded; invoke the right one per intent rather than loading everything.
 | Multi-source research (web + external library docs + KB) | `/contexthub:research` |
 | Recall a past decision ("what did we decide about X?") | `ch_search_memory` |
 | Persist a session decision / working note you'll want to recall | `ch_record_decision` |
-| Check which accepted architecture decisions (ADRs) govern files before editing | `/contexthub:adr-follow` |
+| Check which architecture decisions (ADRs) bind files before editing | `/contexthub:adr-follow` |
 | Record an architectural choice as a proposed ADR (a human accepts it) | `/contexthub:adr-capture` |
 | Fix ADR anchors after moving, renaming or deleting governed code | `/contexthub:adr-anchors` |
 | Flag an issue/bug/finding to track | `ch_create_memo` |
