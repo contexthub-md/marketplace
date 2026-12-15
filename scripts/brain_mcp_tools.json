@@ -1,5 +1,5 @@
 {
- "brain_sha": "5e8b021931adc0919d4a3009c1396589a1593011",
+ "brain_sha": "ccaa1410b52e9dc26d0614f92c0e689f47d3fa44",
  "pipeline_mode_default": [
   "plan",
   "open"
@@ -1207,7 +1207,8 @@
    "workspace",
    "project_id",
    "mission_id",
-   "repos"
+   "repos",
+   "work_branches"
   ],
   "ch_set_default_branch": [
    "project_id",
