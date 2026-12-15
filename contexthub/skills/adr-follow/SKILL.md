@@ -28,11 +28,16 @@ takes the place of that accepted clause on your branch), the `BROKEN` line means
 that rule's violations, and trial clauses only warn. `[adr-hook:<code>]` means the answer is
 incomplete: `project_ambiguous`, `deadline` or `lookup_failed` (the file may be governed) or
 `branch_unknown` (branch clauses may bind here, but no branch was known); do the lookup below.
-The hook sends only the file path: Brain takes your branch from the session pin
-(`ch_set_context` `repos`), else the session mission's branch. The hook
-maps only files inside a checkout of a project repo (the folder above it is named like the repo)
-and it fails open, so silence does not prove nothing governs: still do the lookup
-below before planning a change. It does not cover NotebookEdit.
+The hook sends only the file path. Your branch comes from, in order: the session pin
+(`ch_set_context` `repos`), the work branch you reported, then the session mission's branch.
+When your git branch changes, the plugin asks you to report it once with
+`ch_set_context(work_branches='[{"repo_id":"<owner>/<repo>","branch":"<branch>","root":"<repo folder>"}]')`:
+do that before the next ADR call or edit. A work branch decides only which ADR clauses apply and
+which branch a clause you propose is linked to; it changes no code read. With a reported root
+the hook maps a file to its repo even when the folder is not named like the repo; without one it
+maps only files inside a folder named like a project repo. It fails open, so silence does not
+prove nothing governs: still do the lookup below before planning a change. It does not cover
+NotebookEdit.
 
 List the files and folders you expect to touch, as `<owner>/<repo>:<path>` with the repo-root git path (`backend/api/...`).
 
@@ -43,7 +48,7 @@ List the files and folders you expect to touch, as `<owner>/<repo>:<path>` with 
   - `on_trial` (and the count `on_trial_more`): proposed clauses on these files, `binding: false`, `enforcement: "warn_only"`. They warn and never block; mention them, do not obey them as rules.
   - `branch_unknown`: a count of branch clauses that may bind here, but no branch was known. Pass `branch` (below).
   - `unreadable`: ADRs whose stored record cannot be read; any of them may govern these files. Tell the user before editing.
-- When the result has no `governing_decisions` field (nothing governs, or the lookup was skipped), or you have not read the files yet, call `ch_list_adrs` with `governs=["<owner>/<repo>:<path>", ...]` (a folder path covers everything under it). Use `tier="L2"` to get the clause list with status and implementation state. Or call `ch_get_governing(repo="<owner>/<repo>", path=["<path>", ...])` for the binding clauses with their rule state and the trial clauses. Both take `branch` (your git branch; default: the session pin for the repo, else the session mission's branch); when `ch_get_governing` answers `branch_unknown` (with a `branch_hint`), call again with `branch`.
+- When the result has no `governing_decisions` field (nothing governs, or the lookup was skipped), or you have not read the files yet, call `ch_list_adrs` with `governs=["<owner>/<repo>:<path>", ...]` (a folder path covers everything under it). Use `tier="L2"` to get the clause list with status and implementation state. Or call `ch_get_governing(repo="<owner>/<repo>", path=["<path>", ...])` for the binding clauses with their rule state and the trial clauses. Both take `branch` (your git branch; default: the session pin for the repo, else your reported work branch, else the session mission's branch); when `ch_get_governing` answers `branch_unknown` (with a `branch_hint`), call again with `branch`.
 
 Accepted clauses on non-superseded ADRs bind you, and so do branch clauses for your branch. `binding=true` on an ADR in `ch_list_adrs` means at least one clause is accepted: check each clause status, since the rest may still be proposed. At `tier="L2"` with a branch, a proposed clause's `branches` lists the `repo@branch` it is linked to.
 
