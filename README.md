@@ -30,7 +30,7 @@ This repository has **two faces**:
 - `contexthub:branch-search` -- index and search a specific Git branch
 
 *Architecture decisions (ADRs)*
-- `contexthub:adr-follow` -- find the accepted ADR clauses governing files before editing; stop on conflict; cite clauses when done
+- `contexthub:adr-follow` -- find the binding ADR clauses governing files before editing; stop on conflict; cite clauses when done
 - `contexthub:adr-capture` -- propose an ADR for an architectural decision made during work (a human accepts it)
 - `contexthub:adr-author` -- author a complete proposed ADR from an idea document, re-grounding every claim in the code index
 - `contexthub:adr-anchors` -- keep ADR governs anchors accurate when code moves
@@ -59,12 +59,16 @@ Project and mission management, context discovery, document CRUD, knowledge base
 ### Hooks -- cross-session learning (Claude Code)
 Installed with the plugin and active automatically. They close the learning loop so the agent improves across sessions:
 - **SessionStart** -- reminds the agent to call `ch_get_lessons` (load error patterns, skill stats, and prompt effectiveness learned from prior runs) before substantial work.
-- **PreToolUse** (Edit, Write, MultiEdit) -- calls `ch_get_governing` with `format: "hook"`, the
-  file path; when accepted ADR clauses govern the file, they are added to the
-  agent's context before the edit (binding clauses with rule state, a trial-clause count). It maps
+- **PreToolUse** (Edit, Write, MultiEdit) -- calls `ch_get_governing` with `format: "hook"` and the
+  file path; when binding ADR clauses govern the file, they are added to the
+  agent's context before the edit (binding clauses with rule state, a trial-clause count). Binding
+  means accepted, and, with branch-scoped ADRs on in the workspace, proposed clauses linked to the
+  session's work branch (the `ch_set_context` repo pin, else the mission branch; the hook cannot
+  send the git branch itself). It maps
   only files inside a checkout of a project repo (a folder named like the repo); a worktree
   not named like the repo gets no injection (fail closed). It injects nothing outside a
-  ContextHub project, on any error or after a 3 second timeout, and never blocks.
+  ContextHub project or after a 3 second timeout; when Brain cannot answer it injects an
+  `[adr-hook:<code>]` note that the file may be governed. It never blocks.
   NotebookEdit is not covered. Needs the Brain `format=hook` release.
 - **PostToolUseFailure** -- when a tool call fails, automatically calls `ch_log_outcome` to capture the failure so future sessions learn from it.
 

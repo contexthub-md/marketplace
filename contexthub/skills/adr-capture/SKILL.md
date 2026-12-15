@@ -5,7 +5,7 @@ description: Capture an architectural decision as a PROPOSED ADR in ContextHub. 
 
 # Capture an Architecture Decision
 
-Record decisions that future work must follow. Agents only ever create PROPOSED ADRs: a human accepts them on the dashboard, and only then are they binding. Session notes and small facts go to `ch_record_decision`; architectural decisions go here.
+Record decisions that future work must follow. Agents only ever create PROPOSED ADRs: a human accepts them on the dashboard, and only then are they binding everywhere. With branch-scoped ADRs on in the workspace (off by default), a clause proposed on a work branch is linked to it and binds work on that branch until then; elsewhere it is a warn-only trial clause. Session notes and small facts go to `ch_record_decision`; architectural decisions go here.
 
 ## Prerequisites
 
@@ -59,6 +59,7 @@ Call `ch_create_adr`:
 - Per clause, set `verification` (a list of strings): name an existing test as `test_exists: <owner/repo>:<test path> :: <test name>` (proves the test is present and refers to governed code, not that it passes), or a typed check such as `file_exists: <repo>:<path>`, `symbol_exists: <repo>:<path> :: Name`, `grep_present: ...`, as seen on existing ADRs. A clause with no check can only be confirmed by a person; keep those rare. Set `extra.reversibility` (easy|hard, ADR level) when the evidence supports it. Optional: `confidence` (low|medium|high) and `revisit_when` (conditions, not dates).
 - `links` for related ADRs: `{clause: "D1", type, target: "ADR-0007#D2"}` with type `supersedes` (target must be an ACCEPTED clause, otherwise completeness reports a blocking finding), `amends` (use for proposed targets), `relates` or `depends_on`.
 - `request_id`: a stable key so a retry returns the same ADR.
+- No branch argument: `ch_create_adr` and `propose_clause` link new clauses to the session's work branch on each governed repo (the `ch_set_context` `repos` pin, else the session mission's branch). The default branch and integration branches such as `lab` are never linked, and nothing is linked while the workspace flag is off. To link an existing proposed clause of yours, call `ch_update_adr` with `action="link_branch"`, `clause_id`, and `repo` and `branch` (each optional when the session pins one). It is refused with `branch_scope_disabled` (flag off), `branch_not_linkable` (a default or integration branch) or `branch_link_not_allowed` (not your clause). Only a person unlinks a clause from a branch.
 
 Minimal valid call:
 
@@ -98,11 +99,11 @@ Then always call `ch_get_adr_completeness` and fix every blocking finding you ca
 
 ### 5. Hand over to the human
 
-Give the user the `dashboard_url` and say plainly: "Proposed, not binding. It takes effect when you accept it on the dashboard." Never call it accepted or binding, and never try to accept it yourself; MCP callers are refused.
+Give the user the `dashboard_url` and say plainly: "Proposed, not binding. It takes effect when you accept it on the dashboard." For a clause linked to your work branch say instead: "Proposed. It binds work on <branch> only, until a person accepts it." Never call it accepted, and never try to accept it yourself; MCP callers are refused.
 
 ## Rules
 
-- Agents create `proposed` only; links they add are `inferred` until a human confirms. Accept, reject and waive are human actions.
+- Agents create `proposed` only; links they add are `inferred` until a human confirms. Accept, reject, waive and unlinking a branch are human actions.
 - One rule per clause; split a clause that states two.
 - No ADR number is chosen by you; the server numbers records and clauses.
 - Do not use `ch_record_decision` as a substitute for an ADR when the choice meets the PROPOSE bar.
